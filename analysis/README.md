@@ -7,7 +7,7 @@ in welchen Zelllinien beim Menschen gemessen wurde und ob/wie sich SL auf den Me
 ## Ausführen
 
 ```bash
-./install.sh                                  # BioGRID-Daten laden (einmalig)
+./install.sh                                  # Daten laden (einmalig)
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/jupyter nbconvert --to notebook --execute --inplace analysis/synthetic_lethality_analyse.ipynb
 ```
@@ -30,4 +30,5 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 - **Mensch:** 2.255 SL-Einträge, 2.219 Genpaare, 1.954 Gene; fast nur in Krebszelllinien gemessen, kaum Wiederholungen.
 - ***E. coli*:** keine expliziten SL, aber 25.813 starke negative genetische Interaktionen (SL-Kandidaten, 848 Gene).
 - **Ratte:** keine SL-Daten in BioGRID; SL ist für die Ratte mit diesen Daten nicht bestimmbar.
-- Abbildung auf den Menschen bisher nur über Gensymbole, echte Orthologie-Daten fehlen noch (siehe `../TODO.md`).
+- Abbildung auf den Menschen in diesem Notebook noch über Gensymbole. Die Orthologie-Daten (OMA) lädt `install.sh`
+  inzwischen mit; die Mapping-Tabelle mit echten Orthologen ist der nächste Schritt (siehe `../ARBEITSABLAUF.md`, `../TODO.md`).

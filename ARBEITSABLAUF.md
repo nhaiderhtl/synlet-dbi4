@@ -1,0 +1,152 @@
+# Arbeitsablauf: von den Rohdaten zur Gen-Mapping-Tabelle
+
+## Ziel der Übung
+
+Aus frei verfügbaren Daten (BioGRID, OMA, Essentialität) bauen wir eine **Mapping-Tabelle**, die für jedes
+synthetisch letale (SL) Genpaar zeigt:
+
+1. **Wie es auf die anderen Spezies abgebildet wird**: Welche Orthologe hat jedes Gen in Ratte und *E. coli*, und wie
+   eindeutig ist die Zuordnung (1:1 oder 1:n / m:n)?
+2. **Ob die SL über Spezies hinweg hält**: Ist das passende Paar in der anderen Spezies auch SL, wurde es dort
+   gemessen und ist *nicht* SL, oder wurde es nie gemessen?
+3. **Ob es als Angriffspunkt gegen Krebs taugt**: Kein Gen des Paares darf schon allein lebenswichtig (essentiell)
+   sein, sonst stirbt auch gesundes Gewebe.
+
+**Ergebnis:** eine Liste von Genpaaren (A, B), eingeteilt in Kategorien (siehe Schritt 6). Ideal ist ein Paar, bei dem
+Gen A im Tumor ausfällt und Gen B per Medikament gehemmt werden kann.
+**Nicht Teil der Übung:** Laborexperimente und klinische Aussagen. Die Tabelle liefert **Hypothesen**, keine Beweise.
+
+## Überblick
+
+```mermaid
+flowchart TD
+    subgraph R["0 · Rohdaten (./install.sh)"]
+        SL["BioGRID SL-Datei<br/>(alle Spezies, nur SL)"]
+        ORG["BioGRID Organismus-Dateien<br/>Mensch · Ratte · E. coli"]
+        OMA["OMA-Orthologe<br/>Mensch↔Ratte · Mensch↔E. coli"]
+        IDM["UniProt-Tabelle E. coli MG1655<br/>(ID-Brücke)"]
+        ESS["Essentialität Mensch"]
+    end
+    SL --> E1
+    ORG --> E1
+    E1["1 · Einlesen & vereinheitlichen<br/>eine Zeile = ein Genpaar, IDs statt Namen"]
+    E1 --> E2["2 · SL-Paare pro Spezies<br/>Mensch: SL · E. coli: Score ≤ −20 · Ratte: keine"]
+    OMA --> E3["3 · Orthologie-Tabelle<br/>Gen Mensch ↔ Gen Ratte / E. coli + Typ"]
+    IDM --> E3
+    E2 --> E4["4 · Gen-Mapping-Tabelle"]
+    E3 --> E4
+    ESS --> E4
+    E4 --> E5["5 · Paar-Mapping-Tabelle<br/>beide Richtungen"]
+    E2 --> E5
+    E5 --> E6["6 · Einordnen & prüfen<br/>Kategorien, bekannte Paare wiederfinden"]
+```
+
+## Schritt 0: Rohdaten laden
+
+`./install.sh` (lädt nur, was fehlt; `--force` lädt alles neu; `./clean.sh` löscht es wieder). Nichts davon wird committet.
+
+| Ordner / Datei | Inhalt | Gen-ID |
+|---|---|---|
+| `BIOGRID-SYSTEM-LATEST.tab3/…Synthetic_Lethality-5.0.x` | alle SL-Interaktionen, alle Spezies | Entrez |
+| `BIOGRID-ORGANISM-4.4.225.mitab/…` | alle Interaktionen von Mensch, Ratte, *E. coli* K-12 | Entrez (+ UniProt in den Alt-IDs) |
+| `OMA-Orthology/OMA-Pairs-HUMAN-RATNO.csv` | Orthologe Mensch ↔ Ratte (21.630 Paare) | Entrez ↔ Entrez |
+| `OMA-Orthology/OMA-Pairs-HUMAN-ECOLI.csv` | Orthologe Mensch ↔ *E. coli* MG1655 (1.034 Paare) | Entrez ↔ UniProt-Name (`DNAK_ECOLI`) |
+| `ID-Mapping/UniProt-ECOLI-MG1655.tsv` | *E. coli*: UniProt-Accession, UniProt-Name, Symbol, b-Nummer, Entrez | Brücke |
+| `Essentiality/G-HumanEssential.tsv` | 18.528 Gene des Menschen: essentiell / nicht essentiell | Entrez |
+
+## Schritt 1: Einlesen und vereinheitlichen
+
+Alle Interaktionen kommen in **ein gemeinsames Format** (eine Zeile = eine Messung):
+
+`spezies | gen_a | gen_b | symbol_a | symbol_b | typ (SL / negativ genetisch / …) | score | studie | zelllinie`
+
+- Nur Zeilen behalten, bei denen **beide Gene aus derselben Spezies** stammen (Taxonomie-Spalten).
+- Gene über **IDs** führen, nie über Namen (der Namensvergleich war der Behelf im Notebook):
+  - Mensch und Ratte: **Entrez-ID**.
+  - *E. coli*: **UniProt-Accession** (z.B. `P18196`) aus den Alt-IDs.
+    **Achtung:** Die BioGRID-Daten stammen vom Stamm **W3110**, OMA verwendet **MG1655**. Die Entrez-IDs der beiden
+    Stämme sind verschieden (Überlappung: 0). Die UniProt-Accession ist in beiden Stämmen gleich, deshalb läuft der
+    Abgleich darüber (3.870 von 3.875 W3110-Genen werden gefunden).
+- Paare **richtungslos** machen (A–B = B–A), Mehrfachmessungen zusammenfassen (Anzahl Studien, stärkster Score).
+
+## Schritt 2: SL-Paare pro Spezies
+
+| Spezies | Was gilt als SL | Stand |
+|---|---|---|
+| Mensch | `Experimental System = Synthetic Lethality`, Taxonomie 9606 | ~2.200 Paare, 1.954 Gene ✅ |
+| *E. coli* | negative genetische Interaktion (MI:2373) mit **Score ≤ −20** | ~25.800 Kandidaten ✅ |
+| Ratte | keine SL-Daten in BioGRID | nur Ziel der Übertragung |
+
+Für *E. coli* zusätzlich **alle gemessenen Paare** behalten (auch mit schwachem oder positivem Score). Nur so lässt sich
+später unterscheiden: *„gemessen, nicht SL“* oder *„nie gemessen“*.
+
+## Schritt 3: Orthologie-Tabelle
+
+Aus den OMA-Dateien eine saubere Tabelle machen: `gen_mensch (Entrez) | gen_ziel | ortholog_typ`
+
+- **Mensch ↔ Ratte:** direkt über Entrez (Zeilen ohne Entrez-ID fallen weg).
+- **Mensch ↔ *E. coli*:** `Canonical ID ECOLI` (UniProt-Name) → `ID-Mapping` → UniProt-Accession.
+- **Ortholog-Typ behalten:** `1:1` ist am verlässlichsten. Bei `1:n` / `m:n` gibt es Genkopien (Paraloge), die sich
+  gegenseitig ersetzen können. SL kann dann verloren gehen oder neu entstehen.
+- **Doppelte Zeilen entfernen:** Ein OMA-Protein kann mehrere Entrez-IDs haben (bei *E. coli* alte und neue NCBI-ID),
+  deshalb stehen manche Paare mehrfach in der Datei.
+- **OMA ist streng:** Es listet nur sichere Orthologe. Bei so entfernten Spezies fehlen deshalb auch bekannte
+  Verwandte (z.B. *recA* ↔ *RAD51* steht nicht drin). Wenn zu wenig übrig bleibt, kann eggNOG als zweite Quelle dienen.
+- Ein Beispiel, warum Namen täuschen: Das echte *E. coli*-Ortholog von menschlichem *ADA* heißt **`add`**, nicht `ada`.
+
+## Schritt 4: Gen-Mapping-Tabelle → `analysis/results/gen_mapping.csv`
+
+Eine Zeile pro menschlichem Gen, das in einem SL-Paar vorkommt:
+
+| Spalte | Beispiel |
+|---|---|
+| `entrez_mensch`, `symbol_mensch` | 7298, TYMS (Thymidylat-Synthase, Ziel des Krebsmedikaments 5-FU) |
+| `entrez_ratte`, `symbol_ratte`, `typ_ratte` | 29261, Tyms, 1:1 |
+| `uniprot_ecoli`, `symbol_ecoli`, `typ_ecoli` | P0A884, thyA, 1:1 |
+| `essentiell_mensch` | ja / nein / unbekannt |
+| `sl_partner_mensch` | Anzahl SL-Partner beim Menschen |
+| `in_ecoli_daten_gemessen` | ja / nein |
+
+Erste Zahlen: Von den 1.954 menschlichen SL-Genen haben **1.681** ein Ratten-Ortholog in OMA, nur **65** ein
+*E. coli*-Ortholog. **433** gelten als essentiell.
+
+## Schritt 5: Paar-Mapping-Tabelle → `analysis/results/paar_mapping.csv`
+
+Das ist die eigentliche Antwort auf die Frage „welche Gene passen wie?“. Eine Zeile pro Genpaar, in **beiden Richtungen**:
+
+- **Mensch → andere:** jedes menschliche SL-Paar (A, B) über die Gen-Tabelle auf Ratte und *E. coli* abbilden.
+- ***E. coli* → Mensch:** jeden *E. coli*-Kandidaten auf menschliche Paare abbilden, auch auf solche, die beim Menschen
+  noch nicht als SL bekannt sind.
+
+| Spalte | Bedeutung |
+|---|---|
+| `gen_a`, `gen_b` (Mensch) | das Paar |
+| `sl_mensch`, `studien_mensch`, `zelllinien` | Beleg beim Menschen |
+| `ratte_a`, `ratte_b`, `ratte_1zu1` | beide Gene als 1:1-Ortholog in der Ratte? → im Tiermodell testbar |
+| `ecoli_a`, `ecoli_b`, `ecoli_score`, `ecoli_status` | `SL-Kandidat` / `gemessen, nicht SL` / `nicht gemessen` / `kein Ortholog` |
+| `essentiell_a`, `essentiell_b` | allein schon lebenswichtig? |
+| `kategorie` | siehe Schritt 6 |
+
+Bei `1:n` / `m:n` entstehen pro Mensch-Paar mehrere Zeilen. Das ist so gewollt; die Spalte mit dem Typ zeigt es an.
+
+## Schritt 6: Einordnen und prüfen
+
+| Kategorie | Bedingung | Bedeutung |
+|---|---|---|
+| **konserviert** | SL beim Menschen **und** Ortholog-Paar in *E. coli* Score ≤ −20 | stärkster Beleg: SL über ~3 Mrd. Jahre Evolution erhalten |
+| **Ratte testbar** | SL beim Menschen, beide Gene 1:1 in der Ratte | Hypothese fürs Tiermodell |
+| **nur Mensch** | SL beim Menschen, nicht übertragbar oder nicht gemessen | Mensch-spezifisch oder ungeprüft |
+| **neue Hypothese** | *E. coli*-Kandidat, beide Gene mit menschl. Ortholog, beim Menschen (noch) nicht als SL bekannt | Ideen für neue Experimente |
+| ⚠ **essentiell** (Markierung) | Gen A oder B allein essentiell | kein SL-Angriffsziel im klassischen Sinn |
+
+**Plausibilitätsprüfung:** Bekannte klinische SL-Paare, die in BioGRID stehen, müssen in der Tabelle auftauchen und
+richtig eingeordnet sein: *BRCA1–PARP1*, *BRCA2–PARP1*, *SMARCA4–SMARCA2* (geprüft: in der SL-Datei enthalten).
+Fehlt eins davon in der Tabelle, steckt ein Fehler im Abgleich. *ARID1A–ARID1B*, *MTAP–PRMT5* und *ENO1–ENO2* sind
+dagegen bekannt, stehen aber **nicht** in BioGRID. Das zeigt, dass die Datenbank unvollständig ist.
+
+## Danach (optional, über die Übung hinaus)
+
+- **Krebsbezug von Gen A:** Fällt es in Tumoren häufig aus? (COSMIC Cancer Gene Census, OncoKB)
+- **Hemmbarkeit von Gen B:** Gibt es ein Medikament dagegen? (DGIdb, ChEMBL)
+- **Essentialität pro Zelllinie** (DepMap) statt einer Ja/Nein-Liste: zeigt Abhängigkeiten, die nur der Tumor hat.
+- SL-Datei und Organismus-Dateien auf **dieselbe BioGRID-Version** bringen.

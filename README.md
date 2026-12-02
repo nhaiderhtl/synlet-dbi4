@@ -1,0 +1,25 @@
+# synlet-dbi4: Synthetische Letalität bei Mensch, Ratte und *E. coli*
+
+Welche Genpaare sind synthetisch letal (SL), wie lassen sie sich über Orthologe zwischen Mensch, Ratte und *E. coli* K-12
+abbilden, und welche kommen als Angriffspunkt gegen Krebs in Frage? Datenbasis: BioGRID, OMA, Essentialitätsdaten.
+
+## Loslegen
+
+```bash
+./install.sh                                        # Daten laden (~400 MB, wird nicht committet)
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+
+`./clean.sh` löscht die geladenen Daten wieder.
+
+## Überblick
+
+| Datei / Ordner | Inhalt |
+|---|---|
+| [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zur Gen-Mapping-Tabelle |
+| [`TODO.md`](TODO.md) | was erledigt ist und was noch fehlt |
+| [`analysis/`](analysis/README.md) | Notebook, HTML-Bericht und Ergebnistabellen |
+| `install.sh`, `clean.sh` | Daten laden / löschen |
+| `oma_pairs.py` | lädt Orthologe aus OMA (wird von `install.sh` aufgerufen) |
+| `analyze_csv.py` | Spalten-Profil für die großen BioGRID-Dateien (`python3 analyze_csv.py DATEI`) |
+| `questions.md`, `notes.md` | offene Fragen und Notizen |

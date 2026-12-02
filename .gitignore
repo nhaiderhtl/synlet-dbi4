@@ -4,6 +4,7 @@
 BIOGRID-*/
 OMA-Orthology/
 Essentiality/
+ID-Mapping/
 
 # data files anywhere else in the repo (e.g. moved or hand-edited copies)
 *.mitab.txt

@@ -22,8 +22,9 @@ FILES=(
     OMA-Orthology/OMA-Pairs-*.csv
     OMA-Orthology/*.part
     Essentiality/G-HumanEssential.tsv
+    ID-Mapping/UniProt-ECOLI-MG1655.tsv
 )
-DIRS=(BIOGRID-SYSTEM-LATEST.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology Essentiality)
+DIRS=(BIOGRID-SYSTEM-LATEST.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology Essentiality ID-Mapping)
 
 # keep only paths that exist (non-glob entries like the .tsv stay in the list even when missing)
 existing=()

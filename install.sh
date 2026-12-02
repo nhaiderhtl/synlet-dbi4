@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Downloads all data files this project needs (BioGRID, OMA orthology, essentiality).
+# Downloads all data files this project needs (BioGRID, OMA orthology, essentiality, E. coli ID mapping).
 #
 # Our species: Rattus norvegicus, Escherichia coli K-12 (all K12 strains) and Homo sapiens.
 #
@@ -9,6 +9,9 @@
 #   3. Orthology:           OMA pairs Homo sapiens <-> Rattus norvegicus / E. coli K-12 (MG1655), CSV with
 #                           Entrez Gene IDs (the ID BioGRID uses) -- done by oma_pairs.py
 #   4. Essentiality:        G-HumanEssential.tsv (SNAP BioData)
+#   5. ID mapping E. coli:  UniProt table of E. coli K-12 MG1655 (accession, entry name, gene, b-number, Entrez).
+#                           Needed because BioGRID's E. coli data is strain W3110 (own Entrez IDs) but OMA uses
+#                           MG1655: the UniProt accession is the same in both strains and bridges the two.
 #
 # Only the needed files are extracted; the zips are deleted afterwards.
 # BioGRID files get a ".csv" suffix appended (like the old txt_to_csv.sh); they stay TAB-separated.
@@ -46,6 +49,10 @@ OMA_OTHER_GENOMES=(RATNO ECOLI)
 ESSENTIAL_URL="https://snap.stanford.edu/biodata/datasets/10033/files/G-HumanEssential.tsv.gz"
 ESSENTIAL_DIR="Essentiality"
 ESSENTIAL_FILE="G-HumanEssential.tsv"
+
+IDMAP_URL="https://rest.uniprot.org/uniprotkb/stream?query=proteome:UP000000625&fields=accession,id,gene_primary,gene_oln,xref_geneid&format=tsv&compressed=true"
+IDMAP_DIR="ID-Mapping"
+IDMAP_FILE="UniProt-ECOLI-MG1655.tsv"
 
 FORCE=0
 [[ "${1:-}" == "--force" || "${1:-}" == "-f" ]] && FORCE=1
@@ -133,6 +140,18 @@ else
     gzip -dc "$TMP_DIR/$ESSENTIAL_FILE.gz" > "$TMP_DIR/$ESSENTIAL_FILE"
     mv -f "$TMP_DIR/$ESSENTIAL_FILE" "$ESSENTIAL_DIR/$ESSENTIAL_FILE"
     echo "    $ESSENTIAL_DIR/$ESSENTIAL_FILE"
+fi
+
+# ID mapping E. coli (UniProt)
+if [[ $FORCE -eq 0 && -f "$IDMAP_DIR/$IDMAP_FILE" ]]; then
+    echo "==> E. coli ID mapping: already present in $IDMAP_DIR/ (use --force to re-download)"
+else
+    echo "==> Downloading E. coli ID mapping (UniProt, K-12 MG1655) ..."
+    mkdir -p "$IDMAP_DIR"
+    download "$IDMAP_URL" "$TMP_DIR/$IDMAP_FILE.gz"
+    gzip -dc "$TMP_DIR/$IDMAP_FILE.gz" > "$TMP_DIR/$IDMAP_FILE"
+    mv -f "$TMP_DIR/$IDMAP_FILE" "$IDMAP_DIR/$IDMAP_FILE"
+    echo "    $IDMAP_DIR/$IDMAP_FILE"
 fi
 
 echo "==> Done."
