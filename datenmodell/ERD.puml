@@ -30,9 +30,6 @@ package "Stammdaten" {
     * ncbi_taxon_id : NUMBER <<UK>>
     * scientific_name : VARCHAR2(200)
     common_name : VARCHAR2(100)
-    * transfer_weight : NUMBER(4,3)
-    ..
-    CHECK transfer_weight BETWEEN 0 AND 1
   }
 
   entity GENE {
@@ -62,10 +59,10 @@ package "Belege" {
     --
     * psi_mi_code : VARCHAR2(20) <<UK>>
     * name : VARCHAR2(200)
-    * weight : NUMBER(4,3)
+    * counts_as_sl : CHAR(1)
     score_max : NUMBER
     ..
-    CHECK weight >= 0 AND weight < 1
+    CHECK counts_as_sl IN ('Y','N')
   }
 
   entity PUBLICATION {
@@ -114,14 +111,13 @@ package "Abbildung" {
 
 note as VIEWS
   <b>Views (berechnen das Ergebnis, nichts davon wird gespeichert)</b>
-  v_gene_lookup      Name (Symbol, Synonym, Entrez, UniProt) -> gene_id
-  v_ortholog_weight  beide Richtungen; Anzahl der Mappings,
-                     mapping_weight = 1 / (n_hin * n_zurück), Typ 1:1 ... m:n
-  v_pair_evidence    Beleg-Stärke pro Paar: p = 1 - Produkt(1 - weight)
-  v_sl_support       Beiträge zu einem menschlichen Paar:
-                     p * mapping_weight(A) * mapping_weight(B) * transfer_weight
-  v_sl_target        mutiertes Gen -> SL-Partner, probability,
-                     is_essential, Anzahl stützender Spezies
+  v_gene_lookup  Name (Symbol, Synonym, Entrez, UniProt) -> gene_id
+  v_orthology    Orthologe in beiden Richtungen
+  v_sl_pair      SL-Paare pro Spezies (SL-Art, ggf. score <= score_max)
+  v_sl_support   welche Spezies stützt welches menschliche Paar
+                 (direkt oder über Orthologe beider Gene)
+  v_sl_target    mutiertes Gen -> SL-Partner,
+                 probability = stützende Spezies / alle Spezies
 end note
 
 ' --- Beziehungen ------------------------------------------------------------

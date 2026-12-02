@@ -6,14 +6,10 @@ Ein **Datenmodell in Oracle SQL**, das SL-Daten **beliebiger Spezies** verwalten
 zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`datenmodell/ERD.md`](datenmodell/ERD.md).
 
 **Konkretes Ausgabeziel:** Für ein im Tumor **mutiertes menschliches Gen** (z.B. `H13`) liefert eine Abfrage die
-**Liste menschlicher SL-Partner, die man ausschalten könnte**, jeweils mit **Wahrscheinlichkeit**. Diese setzt sich
-zusammen aus:
-
-1. **direkten SL-Belegen beim Menschen** (Anzahl und Art der Messungen),
-2. **übertragenen Belegen aus anderen Spezies** über Orthologe. Wie stark sie zählen, hängt von der **Anzahl der
-   Mappings** ab: Ein eindeutiges `1:1`-Ortholog zählt voll, `1:n` / `m:n` entsprechend weniger. Und es hängt von der
-   Verwandtschaft ab (Ratte stärker als *E. coli*),
-3. der Markierung, ob das Zielgen **allein schon essentiell** ist (dann ungeeignet).
+**Liste menschlicher SL-Partner, die man ausschalten könnte**, jeweils mit **Wahrscheinlichkeit**. Die
+Wahrscheinlichkeit ist der Anteil der Spezies, die das Paar stützen (beim Menschen direkt SL oder über Orthologe auf
+das menschliche Paar abgebildet): Mensch + Ratte + *E. coli* ist wahrscheinlicher richtig als nur eine Spezies.
+Ob das Zielgen allein schon **essentiell** ist (dann ungeeignet), wird zusätzlich angezeigt.
 
 **Nicht Teil der Übung:** Laborexperimente und klinische Aussagen. Das Ergebnis sind **Hypothesen**, keine Beweise.
 

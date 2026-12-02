@@ -4,11 +4,12 @@
 
 **Eingabe:** ein im Tumor mutiertes menschliches Gen, z.B. `H13`.
 **Ausgabe:** eine Liste menschlicher Gene, die man zusätzlich ausschalten könnte (SL-Partner), jeweils mit
-**Wahrscheinlichkeit**. Diese kommt aus direkten SL-Belegen beim Menschen und aus Belegen anderer Spezies, die über
-Orthologe übertragen werden.
+**Wahrscheinlichkeit**. Die Wahrscheinlichkeit gibt an, **wie viele Spezies** das Paar als SL stützen: Ein Paar, das
+beim Menschen **und** in den anderen Spezies SL ist, ist wahrscheinlicher richtig als eines, das nur in einer Spezies
+vorkommt.
 
 ```sql
-SELECT target_symbol, probability, target_essential, n_support_species
+SELECT target_symbol, probability, n_support_species, support_species, target_essential
 FROM   v_sl_target
 WHERE  query_gene_id = (SELECT gene_id FROM v_gene_lookup WHERE name = 'H13' AND ncbi_taxon_id = 9606)
 ORDER  BY probability DESC;
@@ -21,8 +22,10 @@ ORDER  BY probability DESC;
 2. **Gene werden über interne IDs geführt.** Externe IDs und Synonyme stehen in `GENE_ALIAS`. So klappt der Abgleich
    über Entrez, UniProt und OMA, und `H13` findet `HM13`.
 3. **Gespeichert werden nur die Rohdaten, das Ergebnis berechnen Views.** Die Wahrscheinlichkeit ist damit immer
-   aktuell und Schritt für Schritt nachvollziehbar.
-4. **So wenig Tabellen wie möglich:** 7 Tabellen, 3. Normalform, Integrität rein über Constraints (keine Trigger).
+   aktuell und nachvollziehbar.
+4. **Keine Gewichte.** Die Wahrscheinlichkeit ergibt sich allein daraus, wie viele Spezies auf das menschliche Paar
+   abgebildet werden.
+5. **So wenig Tabellen wie möglich:** 7 Tabellen, 3. Normalform, Integrität rein über Constraints (keine Trigger).
 
 ## ERD
 
@@ -45,7 +48,6 @@ erDiagram
         NUMBER ncbi_taxon_id UK "9606, 10116, 83333"
         VARCHAR2 scientific_name
         VARCHAR2 common_name "Mensch, Ratte"
-        NUMBER transfer_weight "0 bis 1, wie stark zählt die Spezies für den Menschen"
     }
     GENE {
         NUMBER gene_id PK
@@ -63,7 +65,7 @@ erDiagram
         NUMBER type_id PK
         VARCHAR2 psi_mi_code UK "MI:2370, MI:2373"
         VARCHAR2 name
-        NUMBER weight "0 bis unter 1"
+        CHAR counts_as_sl "Y oder N"
         NUMBER score_max "zählt nur bis zu diesem Score"
     }
     PUBLICATION {
@@ -97,13 +99,13 @@ erDiagram
 
 | Tabelle | Eine Zeile ist … | Wichtig |
 |---|---|---|
-| `SPECIES` | eine Spezies (NCBI-Taxonomie) | `transfer_weight`: Mensch 1, Ratte hoch, *E. coli* niedrig |
+| `SPECIES` | eine Spezies (NCBI-Taxonomie) | |
 | `GENE` | ein Gen einer Spezies | `is_essential`: allein lebenswichtig? (`NULL` = unbekannt) |
 | `GENE_ALIAS` | ein anderer Name / eine externe ID eines Gens | Entrez, UniProt, OMA-ID, Synonym |
-| `INTERACTION_TYPE` | eine Interaktionsart (PSI-MI) | `weight` = wie stark eine Messung zählt; `0` = zählt nicht (z.B. physikalisch) |
+| `INTERACTION_TYPE` | eine Interaktionsart (PSI-MI) | `counts_as_sl`: Zählt diese Art als SL? `score_max`: nur bis zu diesem Score |
 | `PUBLICATION` | eine Veröffentlichung | wird von vielen Interaktionen geteilt |
 | `INTERACTION` | eine Messung zwischen zwei Genen derselben Spezies | ein Paar kann mehrere Messungen haben |
-| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies | Grundlage für die Anzahl der Mappings |
+| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies | Grundlage für das Mapping auf den Menschen |
 
 ### Constraints
 
@@ -113,7 +115,6 @@ erDiagram
 - `INTERACTION`: `CHECK (gene_a_id < gene_b_id)` macht Paare ungerichtet (A–B = B–A).
 - `ORTHOLOGY`: `CHECK (species_id_1 < species_id_2)` heißt immer zwei **verschiedene** Spezies, nur in einer Richtung
   gespeichert. `UNIQUE (gene_id_1, gene_id_2)` verhindert Duplikate.
-- `INTERACTION_TYPE.weight < 1`, damit `LN(1 − weight)` in den Views definiert bleibt (siehe unten).
 - Beim Laden der *E. coli*-Daten (Stamm W3110) läuft der Abgleich mit OMA (Stamm MG1655) über die UniProt-ID. In der
   Datenbank ist *E. coli* K-12 deshalb eine einzige Spezies.
 
@@ -122,85 +123,71 @@ erDiagram
 | View | Liefert |
 |---|---|
 | `v_gene_lookup` | `(gene_id, ncbi_taxon_id, name)`: Symbol und alle Aliase, für die Suche nach `H13` |
-| `v_ortholog_weight` | Orthologe in **beiden Richtungen**, mit Anzahl der Mappings, Typ (1:1 … m:n) und `mapping_weight` |
-| `v_pair_evidence` | pro Genpaar einer Spezies die Beleg-Stärke `p` aus allen zählenden Messungen |
-| `v_sl_support` | jeder Beitrag zu einem **menschlichen** Paar: direkt beim Menschen oder übertragen aus Spezies S |
-| `v_sl_target` | pro mutiertem Gen die SL-Partner mit `probability`, `target_essential`, `n_support_species` |
-
-## Wie die Anzahl der Mappings eingeht
-
-Ein Ortholog ist umso verlässlicher, je eindeutiger es ist. `v_ortholog_weight` zählt per
-`COUNT(*) OVER (PARTITION BY …)`:
-
-```
-mapping_weight(g → G) = 1 / ( Anzahl menschlicher Orthologe von g  ×  Anzahl S-Orthologe von G )
-```
-
-| Typ (berechnet) | Beispiel | Gewicht |
-|---|---|---|
-| `1:1` | *thyA* ↔ *TYMS* | 1 |
-| `1:n` | 1 *E. coli*-Gen ↔ 3 menschliche Kopien | 1/3 |
-| `m:n` | 2 ↔ 3 | 1/6 |
-
-Für ein Paar zählen beide Gene: `mapping_weight(a → A) × mapping_weight(b → B)`. Den Typ (`1:1` …) speichern wir nicht,
-weil er sich aus denselben Anzahlen ergibt.
-Stützen **mehrere Spezies** dasselbe menschliche Paar, kommt pro Spezies ein Beitrag dazu, und `n_support_species`
-zählt sie.
+| `v_orthology` | Orthologe in **beiden Richtungen** (`gene_id`, `ortholog_gene_id`, beide Spezies) |
+| `v_sl_pair` | die SL-Paare jeder Spezies: Interaktionen mit `counts_as_sl = 'Y'` und (`score_max IS NULL` oder `score <= score_max`), ohne Duplikate |
+| `v_sl_support` | welche Spezies welches **menschliche** Paar stützt (eine Zeile pro Paar und Spezies) |
+| `v_sl_target` | pro mutiertem Gen die SL-Partner mit `probability`, `n_support_species`, `support_species`, `n_mappings`, `target_essential` |
 
 ## Wie die Wahrscheinlichkeit entsteht
 
-1. **Beleg-Stärke eines Paares** (`v_pair_evidence`): Es zählen die Messungen mit `weight > 0` und
-   (`score_max IS NULL` oder `score <= score_max`). Kombiniert wird mit `p = 1 − Π (1 − weight)`: Jede weitere Messung
-   erhöht `p`, aber nie über 1.
-2. **Beitrag zum menschlichen Paar** (`v_sl_support`):
-   `contribution = p × mapping_weight(a → A) × mapping_weight(b → B) × transfer_weight(S)`.
-   Für direkte menschliche Belege sind alle Gewichte 1.
-3. **Gesamt** (`v_sl_target`): `probability = 1 − Π (1 − contribution)`.
+**Eine Spezies S stützt das menschliche Paar (A, B)**, wenn es in S ein SL-Paar (a, b) gibt, bei dem `a` ein Ortholog
+von `A` und `b` ein Ortholog von `B` ist. Für den Menschen selbst gilt: Das Paar (A, B) ist direkt als SL belegt.
 
-Oracle hat kein `PRODUCT()` als Aggregat, deshalb rechnet man `Π (1 − x)` als `EXP(SUM(LN(1 − x)))`.
+```
+probability = Anzahl Spezies, die das Paar stützen  /  Anzahl Spezies in SPECIES
+```
 
-**Beispiel:** Ein menschliches Paar ist einmal als SL gemessen (`weight = 0.6`). Dazu kommt ein *E. coli*-Paar mit
-Score ≤ −20 (`weight = 0.7`), beide Gene 1:1, `transfer_weight(E. coli) = 0.3`. Dann ist
-`contribution = 0.7 × 1 × 1 × 0.3 = 0.21` und `probability = 1 − (1 − 0.6)(1 − 0.21) = 0.68`.
+Beispiel mit unseren drei Spezies (Mensch, Ratte, *E. coli*):
 
-Ohne Kalibrierung ist das ein **Score zwischen 0 und 1**, keine gemessene Wahrscheinlichkeit. Kalibrieren kann man ihn
-mit bekannten Paaren (*BRCA1/2–PARP1*, *SMARCA4–SMARCA2*). Ist das Zielgen essentiell, wird das **angezeigt**
-(`target_essential`), aber nicht eingerechnet. Die Essentialitätsliste stammt aus Krebszelllinien (siehe
-`ARBEITSABLAUF.md`).
+| SL belegt in | Stützende Spezies | probability |
+|---|---|---|
+| nur Mensch | 1 | 0.33 |
+| nur *E. coli* (über Orthologe auf ein menschliches Paar abgebildet) | 1 | 0.33 |
+| Mensch + *E. coli* | 2 | 0.67 |
+| Mensch + Ratte + *E. coli* | 3 | 1.00 |
+
+- **Kandidaten** sind alle menschlichen Paare, die von **mindestens einer** Spezies gestützt werden. Die Liste enthält
+  also auch Paare, die beim Menschen noch nie gemessen wurden, aber in *E. coli* SL sind.
+- `n_mappings` zeigt zusätzlich, über **wie viele Kombinationen** (Quell-Paare und Ortholog-Wege) das Paar erreicht
+  wird. Das ist eine Zusatzinfo und geht nicht in die Wahrscheinlichkeit ein.
+- `support_species` listet die stützenden Spezies auf (`LISTAGG`), z.B. `Mensch, E. coli`.
+- Ist das Zielgen allein schon essentiell, wird das **angezeigt** (`target_essential`), aber nicht eingerechnet.
+- Der Nenner ist die Anzahl der Spezies in `SPECIES`. Kommt eine Spezies dazu, ändert sich die Wahrscheinlichkeit
+  automatisch.
 
 ## Ablauf der Abfrage „mutiertes Gen → SL-Partner“
 
 1. `v_gene_lookup` löst `H13` zur `gene_id` von **HM13** (Mensch) auf.
-2. `v_sl_target` entfaltet jedes menschliche Paar in beide Richtungen (`query_gene` → `target_gene`).
+2. `v_sl_target` entfaltet jedes gestützte menschliche Paar in beide Richtungen (`query_gene` → `target_gene`).
 3. Filtern auf das mutierte Gen, sortieren nach `probability`.
-4. Begründung pro Treffer: `v_sl_support` zeigt jeden Beitrag (Spezies, Quell-Paar, Gewichte), und von dort geht es zu
-   `INTERACTION` und `PUBLICATION`.
+4. Begründung pro Treffer: `v_sl_support` zeigt die stützenden Spezies, und von dort geht es über `ORTHOLOGY` und
+   `INTERACTION` bis zur `PUBLICATION`.
 
-Für HM13 gibt es in BioGRID **keinen** SL-Eintrag. Treffer kämen also nur über Orthologe aus anderen Spezies zustande.
+Für HM13 gibt es in BioGRID **keinen** SL-Eintrag beim Menschen. Treffer kämen also nur über Orthologe aus anderen
+Spezies zustande.
 
 ## Was geladen wird
 
 | | Modell erlaubt | Geladen |
 |---|---|---|
 | Spezies | beliebig viele | Mensch 9606, Ratte 10116, *E. coli* K-12 83333 |
-| Interaktionen | alle Arten | Mensch: SL (MI:2370); *E. coli*: negativ genetisch (MI:2373). Die Ratte hat keine SL-Daten |
+| Interaktionen | alle Arten | Mensch: SL (MI:2370); *E. coli*: negativ genetisch (MI:2373, `score_max = −20`). Die Ratte hat keine SL-Daten |
 | Orthologie | jedes Spezies-Paar | OMA Mensch ↔ Ratte, Mensch ↔ *E. coli* |
 | Essentialität | pro Gen | Mensch (`G-HumanEssential`) |
 
 ## Bewusst weggelassen (später nachrüstbar, ohne Bestehendes umzubauen)
 
+- Gewichte (nach Spezies, Interaktionsart, Durchsatz oder Eindeutigkeit des Orthologs).
 - Gespeicherte Rechenläufe mit Historie: Die Views rechnen jedes Mal neu.
-- Gewichte nach Durchsatz (HTP/LTP): `throughput` wird gespeichert, zählt aber noch nicht.
 - Essentialität pro Zelllinie (DepMap), Zelllinien als eigene Tabelle.
 - Bakterienstämme als eigene Spezies: Sie werden beim Laden zusammengeführt.
-- Herkunft/Version jeder Zeile: Die Datenversionen stehen in `install.sh` bzw. in der README.
 
-## Offene Entscheidungen
+## Offene Punkte
 
-- **Startwerte:**
-  - `INTERACTION_TYPE.weight`: SL (MI:2370) 0.6, negativ genetisch (MI:2373) 0.7 mit `score_max = −20`, alle anderen 0.
-  - `SPECIES.transfer_weight`: Mensch 1, Ratte 0.9, *E. coli* 0.3.
-- `score_max` gilt pro Interaktionsart für **alle** Spezies. Die Score-Skalen unterscheiden sich aber zwischen Studien.
-  Menschliche negative genetische Interaktionen (MI:2373) werden deshalb vorerst nicht geladen.
-- Die Ratte hat keine SL-Daten und liefert vorerst nur Orthologe. Belege würden sofort zählen, sobald welche geladen
-  werden.
+- **Die Ratte hat in BioGRID keine SL-Daten.** Mit den geladenen Daten erreicht ein Paar deshalb höchstens 2 von 3
+  Spezies (0.67). Die Ratte zählt automatisch mit, sobald SL-Daten für sie geladen werden.
+- **Nenner:** Er umfasst bewusst alle Spezies in `SPECIES`. Alternativ könnte man nur Spezies zählen, in denen beide
+  Gene ein Ortholog haben (also in denen das Paar überhaupt vorkommen *kann*). Dann wären Paare mit nur menschlichen
+  Genen nicht benachteiligt.
+- `score_max` gilt pro Interaktionsart für **alle** Spezies. Die Score-Skalen der *E. coli*-Studien unterscheiden sich
+  aber (Babu bis −20 gedeckelt, Gagarinova zwischen −1 und 0). Mit −20 zählen praktisch nur die Babu-Studien.
