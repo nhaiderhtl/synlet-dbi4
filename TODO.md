@@ -6,7 +6,7 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 
 - [x] ERD, generisch für jede Spezies, 7 Tabellen (`datenmodell/ERD.md`, `datenmodell/ERD.puml`)
 - [ ] ERD im Team besprechen (Nenner der Wahrscheinlichkeit, `score_max` für *E. coli*)
-- [ ] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle
+- [x] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle: `datenmodell/ddl.sql`, `seed.sql`, `test_constraints.sql`
 - [ ] Lade-Skripte: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12)
 - [ ] Views `v_gene_lookup`, `v_orthology`, `v_sl_pair`, `v_sl_support`, `v_sl_target`
 - [ ] Abfrage testen: bekannte Paare (BRCA1/2–PARP1, SMARCA4–SMARCA2) müssen oben stehen
