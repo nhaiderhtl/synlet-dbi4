@@ -2,19 +2,24 @@
 
 ## Ziel der Übung
 
-Aus frei verfügbaren Daten (BioGRID, OMA, Essentialität) bauen wir eine **Mapping-Tabelle**, die für jedes
-synthetisch letale (SL) Genpaar zeigt:
+Ein **Datenmodell in Oracle SQL**, das SL-Daten **beliebiger Spezies** verwalten kann. Geladen werden davon nur unsere
+zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`datenmodell/ERD.md`](datenmodell/ERD.md).
 
-1. **Wie es auf die anderen Spezies abgebildet wird**: Welche Orthologe hat jedes Gen in Ratte und *E. coli*, und wie
-   eindeutig ist die Zuordnung (1:1 oder 1:n / m:n)?
-2. **Ob die SL über Spezies hinweg hält**: Ist das passende Paar in der anderen Spezies auch SL, wurde es dort
-   gemessen und ist *nicht* SL, oder wurde es nie gemessen?
-3. **Ob es als Angriffspunkt gegen Krebs taugt**: Kein Gen des Paares darf schon allein lebenswichtig (essentiell)
-   sein, sonst stirbt auch gesundes Gewebe.
+**Konkretes Ausgabeziel:** Für ein im Tumor **mutiertes menschliches Gen** (z.B. `H13`) liefert eine Abfrage die
+**Liste menschlicher SL-Partner, die man ausschalten könnte**, jeweils mit **Wahrscheinlichkeit**. Diese setzt sich
+zusammen aus:
 
-**Ergebnis:** eine Liste von Genpaaren (A, B), eingeteilt in Kategorien (siehe Schritt 6). Ideal ist ein Paar, bei dem
-Gen A im Tumor ausfällt und Gen B per Medikament gehemmt werden kann.
-**Nicht Teil der Übung:** Laborexperimente und klinische Aussagen. Die Tabelle liefert **Hypothesen**, keine Beweise.
+1. **direkten SL-Belegen beim Menschen** (Anzahl und Art der Messungen),
+2. **übertragenen Belegen aus anderen Spezies** über Orthologe. Wie stark sie zählen, hängt von der **Anzahl der
+   Mappings** ab: Ein eindeutiges `1:1`-Ortholog zählt voll, `1:n` / `m:n` entsprechend weniger. Und es hängt von der
+   Verwandtschaft ab (Ratte stärker als *E. coli*),
+3. der Markierung, ob das Zielgen **allein schon essentiell** ist (dann ungeeignet).
+
+**Nicht Teil der Übung:** Laborexperimente und klinische Aussagen. Das Ergebnis sind **Hypothesen**, keine Beweise.
+
+Die Schritte unten beschreiben, wie die Rohdaten in das Modell kommen. Die Tabellen aus Schritt 4 und 5 sind die
+Grundlage für die Tabellen `GENE`, `GENE_ALIAS`, `ORTHOLOGY` und `INTERACTION` im ERD; das Ergebnis
+berechnen dort Views.
 
 ## Überblick
 

@@ -1,0 +1,142 @@
+@startuml ERD
+' Datenmodell (Oracle SQL): Synthetische Letalität über Spezies hinweg
+' Erklärung der Tabellen, Views und der Wahrscheinlichkeit: siehe ERD.md
+' Notation: * = NOT NULL, <<PK>> / <<FK>> / <<UK>> = Schlüssel
+
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam class {
+  BackgroundColor White
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam package {
+  BorderColor #999999
+  FontColor #555555
+}
+skinparam note {
+  BackgroundColor #FAFAFA
+  BorderColor #999999
+}
+
+title Datenmodell: mutiertes Gen -> SL-Partner mit Wahrscheinlichkeit (beliebige Spezies)
+
+package "Stammdaten" {
+  entity SPECIES {
+    * species_id : NUMBER <<PK>>
+    --
+    * ncbi_taxon_id : NUMBER <<UK>>
+    * scientific_name : VARCHAR2(200)
+    common_name : VARCHAR2(100)
+    * transfer_weight : NUMBER(4,3)
+    ..
+    CHECK transfer_weight BETWEEN 0 AND 1
+  }
+
+  entity GENE {
+    * gene_id : NUMBER <<PK>>
+    --
+    * species_id : NUMBER <<FK>>
+    * symbol : VARCHAR2(50)
+    full_name : VARCHAR2(400)
+    is_essential : CHAR(1)
+    ..
+    UK (gene_id, species_id)
+    CHECK is_essential IN ('Y','N')
+  }
+
+  entity GENE_ALIAS {
+    * gene_id : NUMBER <<PK, FK>>
+    * alias_type : VARCHAR2(10) <<PK>>
+    * value : VARCHAR2(100) <<PK>>
+    ..
+    CHECK alias_type IN ('ENTREZ','UNIPROT','OMA','SYNONYM')
+  }
+}
+
+package "Belege" {
+  entity INTERACTION_TYPE {
+    * type_id : NUMBER <<PK>>
+    --
+    * psi_mi_code : VARCHAR2(20) <<UK>>
+    * name : VARCHAR2(200)
+    * weight : NUMBER(4,3)
+    score_max : NUMBER
+    ..
+    CHECK weight >= 0 AND weight < 1
+  }
+
+  entity PUBLICATION {
+    * publication_id : NUMBER <<PK>>
+    --
+    pubmed_id : NUMBER <<UK>>
+    first_author : VARCHAR2(200)
+    pub_year : NUMBER(4)
+  }
+
+  entity INTERACTION {
+    * interaction_id : NUMBER <<PK>>
+    --
+    * species_id : NUMBER <<FK>>
+    * gene_a_id : NUMBER <<FK>>
+    * gene_b_id : NUMBER <<FK>>
+    * type_id : NUMBER <<FK>>
+    publication_id : NUMBER <<FK>>
+    source_record_id : VARCHAR2(50) <<UK>>
+    throughput : VARCHAR2(3)
+    score : NUMBER
+    cell_line : VARCHAR2(100)
+    ..
+    FK (gene_a_id, species_id) -> GENE
+    FK (gene_b_id, species_id) -> GENE
+    CHECK gene_a_id < gene_b_id
+    CHECK throughput IN ('HTP','LTP')
+  }
+}
+
+package "Abbildung" {
+  entity ORTHOLOGY {
+    * orthology_id : NUMBER <<PK>>
+    --
+    * gene_id_1 : NUMBER <<FK>>
+    * species_id_1 : NUMBER <<FK>>
+    * gene_id_2 : NUMBER <<FK>>
+    * species_id_2 : NUMBER <<FK>>
+    ..
+    FK (gene_id_1, species_id_1) -> GENE
+    FK (gene_id_2, species_id_2) -> GENE
+    CHECK species_id_1 < species_id_2
+    UK (gene_id_1, gene_id_2)
+  }
+}
+
+note as VIEWS
+  <b>Views (berechnen das Ergebnis, nichts davon wird gespeichert)</b>
+  v_gene_lookup      Name (Symbol, Synonym, Entrez, UniProt) -> gene_id
+  v_ortholog_weight  beide Richtungen; Anzahl der Mappings,
+                     mapping_weight = 1 / (n_hin * n_zurück), Typ 1:1 ... m:n
+  v_pair_evidence    Beleg-Stärke pro Paar: p = 1 - Produkt(1 - weight)
+  v_sl_support       Beiträge zu einem menschlichen Paar:
+                     p * mapping_weight(A) * mapping_weight(B) * transfer_weight
+  v_sl_target        mutiertes Gen -> SL-Partner, probability,
+                     is_essential, Anzahl stützender Spezies
+end note
+
+' --- Beziehungen ------------------------------------------------------------
+
+SPECIES ||--o{ GENE : besitzt
+GENE ||--o{ GENE_ALIAS : "auch bekannt als"
+
+SPECIES ||--o{ INTERACTION : "gemessen in"
+GENE ||--o{ INTERACTION : "Gen A"
+GENE ||--o{ INTERACTION : "Gen B"
+INTERACTION_TYPE ||--o{ INTERACTION : Art
+PUBLICATION |o--o{ INTERACTION : "veröffentlicht in"
+
+GENE ||--o{ ORTHOLOGY : "Gen 1"
+GENE ||--o{ ORTHOLOGY : "Gen 2"
+
+
+@enduml

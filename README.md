@@ -3,6 +3,9 @@
 Welche Genpaare sind synthetisch letal (SL), wie lassen sie sich über Orthologe zwischen Mensch, Ratte und *E. coli* K-12
 abbilden, und welche kommen als Angriffspunkt gegen Krebs in Frage? Datenbasis: BioGRID, OMA, Essentialitätsdaten.
 
+**Ziel:** ein Oracle-Datenmodell für beliebige Spezies und eine Abfrage *mutiertes menschliches Gen → Liste möglicher
+SL-Partner mit Wahrscheinlichkeit*.
+
 ## Loslegen
 
 ```bash
@@ -16,6 +19,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 | Datei / Ordner | Inhalt |
 |---|---|
+| [`datenmodell/`](datenmodell/ERD.md) | Datenmodell für Oracle SQL: `ERD.md` (Erklärung + Mermaid), `ERD.puml` (PlantUML) |
 | [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zur Gen-Mapping-Tabelle |
 | [`TODO.md`](TODO.md) | was erledigt ist und was noch fehlt |
 | [`analysis/`](analysis/README.md) | Notebook, HTML-Bericht und Ergebnistabellen |
