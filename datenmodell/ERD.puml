@@ -1,8 +1,4 @@
 @startuml ERD
-' Datenmodell (Oracle SQL): Synthetische Letalität über Spezies hinweg
-' Erklärung der Tabellen, Views und der Wahrscheinlichkeit: siehe ERD.md
-' Notation: * = NOT NULL, <<PK>> / <<FK>> / <<UK>> = Schlüssel
-
 hide circle
 skinparam linetype ortho
 skinparam shadowing false
@@ -20,8 +16,6 @@ skinparam note {
   BackgroundColor #FAFAFA
   BorderColor #999999
 }
-
-title Datenmodell: mutiertes Gen -> SL-Partner mit Wahrscheinlichkeit (beliebige Spezies)
 
 package "Stammdaten" {
   entity SPECIES {
@@ -109,16 +103,6 @@ package "Abbildung" {
   }
 }
 
-note as VIEWS
-  <b>Views (berechnen das Ergebnis, nichts davon wird gespeichert)</b>
-  v_gene_lookup  Name (Symbol, Synonym, Entrez, UniProt) -> gene_id
-  v_orthology    Orthologe in beiden Richtungen
-  v_sl_pair      SL-Paare pro Spezies (SL-Art, ggf. score <= score_max)
-  v_sl_support   welche Spezies stützt welches menschliche Paar
-                 (direkt oder über Orthologe beider Gene)
-  v_sl_target    mutiertes Gen -> SL-Partner,
-                 probability = stützende Spezies / alle Spezies
-end note
 
 ' --- Beziehungen ------------------------------------------------------------
 
