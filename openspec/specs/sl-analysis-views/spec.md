@@ -57,7 +57,7 @@ Kombinationen (`n_mappings`) enthalten. Paare aus zwei gleichen menschlichen Gen
 
 #### Scenario: Anzahl abgebildeter Paare
 - **WHEN** die menschlichen Paare gezählt werden, die von *E. coli* gestützt werden
-- **THEN** sind es rund 1.430
+- **THEN** sind es rund 1.580
 
 ### Requirement: SL-Partner eines mutierten Gens
 `v_sl_target` MUST jedes gestützte menschliche Paar in beiden Richtungen liefern (`query_gene_id` → `target_gene_id`)

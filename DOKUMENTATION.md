@@ -75,8 +75,9 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
 | Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](datenmodell/sl_api.sql) |
 | SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](install.sh) |
-| NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 573 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.118 | „Ratten-Orthologe: untersuchte Wege“ unten |
+| NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 603 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.119 | „Ratten-Orthologe: untersuchte Wege“ unten |
 | Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](datenmodell/views.sql) |
+| OMA-Proteine ohne Entrez-ID über ihre UniProt-/RefSeq-ID dem BioGRID-Gen zuordnen (nur bei genau einem Treffer) | OMA führt oft eine Isoform ohne Entrez-ID als Haupt-Isoform; so bleiben 1.086 Ratten- und 54 *E. coli*-Zeilen erhalten (z.B. HSP90AB1 ↔ htpG) | `load.py`, `Genes.by_xref` |
 | OMA-Zeilen mit Ratten-Gen ohne Entrez-ID überspringen, wenn NCBI das menschliche Gen kennt | sonst stünde dasselbe Ratten-Gen zweimal in GENE (einmal über die OMA-ID, einmal über Entrez) | `load.py` |
 
 ### Ratten-Orthologe: untersuchte Wege
@@ -93,6 +94,7 @@ Untersucht haben wir:
 | D: HCOP (HGNC) | Download-Pfad antwortet nicht mehr | verworfen |
 | E: UniProt-ID-Zuordnung der OMA-IDs | nur 1 von 6 Test-IDs zugeordnet | verworfen |
 | F: Ensembl Compara | bräuchte zusätzlich Ensembl → Entrez, kein Vorteil gegenüber B | verworfen |
+| **G: Canonical ID (UniProt/RefSeq) über BioGRID** | 573 → 603 Paare mit OMA allein; rettet viele Isoformen, aber nicht CSK/FBXW7 (deren OMA-Isoform führt BioGRID nicht) | **umgesetzt**, wirkt auch bei *E. coli* |
 
 ## 5. Ergebnisse
 
@@ -100,19 +102,19 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
-| Gene | 21.519 | 18.240 | 3.913 |
+| Gene | 21.519 | 18.270 | 3.915 |
 | Interaktionen | 2.605 | 0 | 95.069 |
 | SL-Paare | 2.554 | 0 | 25.187 |
-| Gene mit menschlichem Ortholog | – | 18.240 | 463 |
+| Gene mit menschlichem Ortholog | – | 18.270 | 485 |
 
 **Was mappt wirklich auf den Menschen?**
 
-- **Ratte:** 1.857 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.681). **2.380 der
-  2.554 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 766), darunter die
+- **Ratte:** 1.858 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.770). **2.381 der
+  2.554 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 810), darunter die
   Paare der Köder-Gene **KRAS** (714) und **CSK** (646). Wo OMA und NCBI beide ein Ortholog nennen, stimmen sie fast
-  immer überein; bei 78 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`queries.sql` Nr. 2b, 2c).
-- ***E. coli* → Mensch:** **1.434 menschliche Genpaare** sind über Orthologe von einem *E. coli*-SL-Paar gestützt; keines
-  davon ist beim Menschen als SL bekannt. Das sind **neue Hypothesen**, 1.144 davon mit zwei nicht essentiellen Genen.
+  immer überein; bei 83 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`queries.sql` Nr. 2b, 2c).
+- ***E. coli* → Mensch:** **1.580 menschliche Genpaare** sind über Orthologe von einem *E. coli*-SL-Paar gestützt; keines
+  davon ist beim Menschen als SL bekannt. Das sind **neue Hypothesen**, 1.260 davon mit zwei nicht essentiellen Genen.
   Viele entstehen über Genfamilien des Stoffwechsels (z.B. Enoyl-CoA-Hydratasen AUH, ECHDC2, ECH1).
 - **Konserviert (Mensch und *E. coli*): 0 Paare.** Nur 2 menschliche SL-Paare haben auf beiden Seiten ein
   *E. coli*-Ortholog, und keines wurde in *E. coli* gemessen. Menschliche SL betrifft vor allem Signalwege und
@@ -125,12 +127,13 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 ### Grenzen
 
 - **OMA-Isoformen:** OMA bildet Orthologe zwischen Haupt-Isoformen ab. Bei manchen menschlichen Genen ist die
-  Haupt-Isoform keiner Entrez-ID zugeordnet (3.618 Zeilen der Ratten-Datei, z.B. CSK ↔ CSK_RAT). Bei der Ratte
-  gleichen die NCBI-Orthologe das aus; bei *E. coli* fehlen diese Orthologe weiterhin (91 Zeilen), weil NCBI keine
-  Bakterien enthält.
+  Haupt-Isoform keiner Entrez-ID zugeordnet (3.618 Zeilen der Ratten-Datei, 91 der *E. coli*-Datei). `load.py` ordnet
+  sie über die UniProt-/RefSeq-ID zu, die BioGRID beim Gen führt (1.086 bzw. 54 Zeilen). Übrig bleiben 2.532 bzw. 37
+  Zeilen, z.B. CSK ↔ CSK_RAT (Isoform B4DMZ0 steht nicht in BioGRID). Bei der Ratte gleichen die NCBI-Orthologe das
+  aus; bei *E. coli* fehlen diese 37 weiterhin, weil NCBI keine Bakterien enthält.
 - **Zwei Quellen für die Ratte:** NCBI ist nicht in der Angabe genannt (offene Frage, siehe 8). NCBI-Dateien ändern sich
   täglich; reproduzierbar ist der Stand nur über das Download-Datum.
-- **Symbole:** Ratten-Gene ohne Entrez-ID (nur aus OMA, 191 Gene) tragen die OMA-Kennung als Symbol. 166 menschliche
+- **Symbole:** Ratten-Gene ohne Entrez-ID (nur aus OMA, 196 Gene) tragen die OMA-Kennung als Symbol. 166 menschliche
   Gene, die nur NCBI nennt und die weder in BioGRID noch in der Essentialitätsliste stehen, tragen ihre Entrez-ID als
   Symbol; keines davon kommt in einem SL-Paar vor.
 - **BioGRID ist unvollständig** (siehe Plausibilität) und beim Menschen fast nur aus Krebszelllinien.
@@ -163,7 +166,7 @@ Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (40 Prüfungen
 ## 8. Offene Fragen an die Auftraggeberin
 
 - Sollen die Rohdaten (~1,1 GB) ins Abgabe-ZIP, oder genügt `install.sh`?
-- Dürfen wir **NCBI Orthologs** als zweite Ortholog-Quelle neben OMA verwenden? Mit OMA allein lassen sich nur 573
+- Dürfen wir **NCBI Orthologs** als zweite Ortholog-Quelle neben OMA verwenden? Mit OMA allein lassen sich nur 603
   der 2.216 menschlichen SL-Paare auf die Ratte abbilden (KRAS fehlt ganz). Falls nein: `load.py --no-ncbi`.
 - Die Ratte hat in BioGRID keine genetischen Interaktionen: Ist es in Ordnung, dass sie nur als Ziel der Übertragung
   dient, oder sollen wir eine weitere Spezies (z.B. Hefe mit vielen SL-Daten) aufnehmen?
