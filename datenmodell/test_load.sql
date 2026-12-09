@@ -2,7 +2,8 @@
 -- SynLet: prüft den geladenen Datenstand, die Views und get_sl_partners. Nach load.py, views.sql und sl_api.sql.
 --
 -- Jede Prüfung gibt PASS oder FAIL aus (mit dem gemessenen Wert). Ändert nichts an den Daten.
--- Erwartete Zahlen stammen aus der Vorab-Auswertung der Rohdaten (openspec/changes/load-data-and-views/proposal.md)
+-- Erwartete Zahlen stammen aus der Vorab-Auswertung der Rohdaten (openspec/changes/archive/2026-12-09-load-data-and-views/
+-- proposal.md, openspec/changes/add-ncbi-rat-orthologs/proposal.md für die Ratte)
 -- und haben eine Toleranz; weicht eine Zahl stark ab, zuerst den ID-Abgleich in load.py prüfen.
 -- =====================================================================================================================
 
@@ -106,7 +107,7 @@ BEGIN
         'SELECT COUNT(DISTINCT cell_line) FROM interaction WHERE cell_line IS NOT NULL', 6, 20);
 
     DBMS_OUTPUT.PUT_LINE('--- Orthologe');
-    check_between('rund 1.680 menschliche SL-Gene mit Ratten-Ortholog',
+    check_between('rund 1.850 menschliche SL-Gene mit Ratten-Ortholog (OMA + NCBI)',
         q'[SELECT COUNT(*) FROM (SELECT gene_a_id g FROM v_sl_pair p JOIN species s USING (species_id)
            WHERE s.ncbi_taxon_id = 9606 AND EXISTS (SELECT 1 FROM interaction i JOIN interaction_type t
            ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2370' AND i.gene_a_id = p.gene_a_id)
@@ -114,7 +115,41 @@ BEGIN
            WHERE s.ncbi_taxon_id = 9606 AND EXISTS (SELECT 1 FROM interaction i JOIN interaction_type t
            ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2370' AND i.gene_b_id = p.gene_b_id)) sl
            WHERE EXISTS (SELECT 1 FROM v_orthology o JOIN species s ON s.species_id = o.ortholog_species_id
-                         WHERE o.gene_id = sl.g AND s.ncbi_taxon_id = 10116)]', 1630, 1730);
+                         WHERE o.gene_id = sl.g AND s.ncbi_taxon_id = 10116)]', 1800, 1910);
+    check_between('rund 2.100 menschliche SL-Paare (MI:2370) mit beiden Genen in der Ratte',
+        q'[SELECT COUNT(*) FROM (SELECT DISTINCT i.gene_a_id, i.gene_b_id FROM interaction i
+           JOIN interaction_type t ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2370') p
+           WHERE EXISTS (SELECT 1 FROM v_orthology o JOIN species s ON s.species_id = o.ortholog_species_id
+                         WHERE o.gene_id = p.gene_a_id AND s.ncbi_taxon_id = 10116)
+           AND   EXISTS (SELECT 1 FROM v_orthology o JOIN species s ON s.species_id = o.ortholog_species_id
+                         WHERE o.gene_id = p.gene_b_id AND s.ncbi_taxon_id = 10116)]', 2050, 2170);
+    check_between('rund 16.900 Ortholog-Zeilen aus NCBI',
+        q'[SELECT COUNT(*) FROM orthology WHERE source = 'NCBI']', 16500, 17300);
+    check_between('KRAS hat genau ein Ratten-Ortholog: Kras (Entrez 24525), Quelle NCBI',
+        q'[SELECT COUNT(*) FROM v_orthology o JOIN gene h ON h.gene_id = o.gene_id
+           JOIN gene r ON r.gene_id = o.ortholog_gene_id JOIN species s ON s.species_id = r.species_id
+           JOIN gene_alias a ON a.gene_id = r.gene_id AND a.alias_type = 'ENTREZ' AND a.value = '24525'
+           WHERE h.symbol = 'KRAS' AND s.ncbi_taxon_id = 10116 AND r.symbol = 'Kras'
+           AND o.sources LIKE '%NCBI%' AND o.n_orthologs = 1]', 1, 1);
+    check_between('CSK -> Csk (Entrez 315707), geht in OMA über die Isoform verloren',
+        q'[SELECT COUNT(*) FROM v_orthology o JOIN gene h ON h.gene_id = o.gene_id
+           JOIN gene r ON r.gene_id = o.ortholog_gene_id
+           JOIN gene_alias a ON a.gene_id = r.gene_id AND a.alias_type = 'ENTREZ' AND a.value = '315707'
+           WHERE h.symbol = 'CSK' AND r.symbol = 'Csk']', 1, 1);
+    check_between('kein Ratten-Gen doppelt: neben einem NCBI-Ortholog kein Ortholog nur über OMA-ID',
+        q'[SELECT COUNT(*) FROM orthology o JOIN species s ON s.species_id = o.species_id_2
+           WHERE s.ncbi_taxon_id = 10116 AND o.source = 'OMA'
+           AND NOT EXISTS (SELECT 1 FROM gene_alias a WHERE a.gene_id = o.gene_id_2 AND a.alias_type = 'ENTREZ')
+           AND EXISTS (SELECT 1 FROM orthology n WHERE n.source = 'NCBI' AND n.gene_id_1 = o.gene_id_1)]', 0, 0);
+    check_between('Ratten-Symbole aus NCBI: Entrez 24525 = Kras, 29261 = Tyms',
+        q'[SELECT COUNT(*) FROM v_gene_lookup WHERE ncbi_taxon_id = 10116
+           AND (name, symbol) IN (('24525', 'Kras'), ('29261', 'Tyms'))]', 2, 2);
+    check_between('weniger als 1 % der Ratten-Gene mit Entrez-ID haben ein ID-artiges Symbol (Promille)',
+        q'[SELECT ROUND(1000 * AVG(CASE WHEN REGEXP_LIKE(g.symbol,
+               '^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$|^ENS|^[NX]P_|^[0-9]+$')
+               THEN 1 ELSE 0 END))
+           FROM gene g JOIN species s ON s.species_id = g.species_id WHERE s.ncbi_taxon_id = 10116
+           AND EXISTS (SELECT 1 FROM gene_alias a WHERE a.gene_id = g.gene_id AND a.alias_type = 'ENTREZ')]', 0, 9);
     check_between('rund 65 menschliche SL-Gene mit E. coli-Ortholog',
         q'[SELECT COUNT(DISTINCT o.gene_id) FROM v_orthology o
            JOIN species s ON s.species_id = o.ortholog_species_id
@@ -136,6 +171,14 @@ BEGIN
         q'[SELECT COUNT(*) FROM v_orthology o JOIN gene g1 ON g1.gene_id = o.gene_id
            JOIN gene g2 ON g2.gene_id = o.ortholog_gene_id
            WHERE (g1.symbol, g2.symbol) IN (('TYMS', 'thyA'), ('thyA', 'TYMS'))]', 2, 2);
+    check_between('v_orthology: TYMS <-> Tyms eine Zeile pro Richtung, Quellen NCBI, OMA, eindeutig',
+        q'[SELECT COUNT(*) FROM v_orthology o JOIN gene g1 ON g1.gene_id = o.gene_id
+           JOIN gene g2 ON g2.gene_id = o.ortholog_gene_id
+           WHERE (g1.symbol, g2.symbol) IN (('TYMS', 'Tyms'), ('Tyms', 'TYMS'))
+           AND o.sources = 'NCBI, OMA' AND o.n_orthologs = 1]', 2, 2);
+    check_between('v_orthology: jedes Paar pro Richtung genau einmal',
+        q'[SELECT COUNT(*) FROM (SELECT gene_id, ortholog_gene_id FROM v_orthology
+           GROUP BY gene_id, ortholog_gene_id HAVING COUNT(*) > 1)]', 0, 0);
     check_between('v_sl_pair: kein E. coli-Paar mit Score über -20',
         q'[SELECT COUNT(*) FROM v_sl_pair p JOIN species s USING (species_id)
            WHERE s.ncbi_taxon_id = 83333 AND (p.min_score > -20 OR p.min_score IS NULL)]', 0, 0);
