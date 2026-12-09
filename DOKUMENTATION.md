@@ -156,7 +156,9 @@ ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> test_load.sql (nur 
 SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
 ```
 
-Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (40 Prüfungen) geben nur `PASS` aus.
+Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (44 Prüfungen) geben nur `PASS` aus.
+`test_load_unit.py` (34 Unit-Tests für die Parser und den Abgleich in `load.py`) braucht weder Datenbank noch
+Rohdaten: `.venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py'`.
 
 ## 7. Verantwortlichkeiten
 
