@@ -15,7 +15,7 @@ cd "$(dirname "$0")"
 
 # Must match what install.sh writes.
 FILES=(
-    BIOGRID-SYSTEM-LATEST.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-*.tab3.txt.csv
+    BIOGRID-SYSTEM-*.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-*.tab3.txt.csv
     BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Rattus_norvegicus-*.mitab.txt.csv
     BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Escherichia_coli_K12*.mitab.txt.csv
     BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Homo_sapiens-*.mitab.txt.csv
@@ -28,7 +28,7 @@ FILES=(
     Essentiality/G-HumanEssential.tsv
     ID-Mapping/UniProt-ECOLI-MG1655.tsv
 )
-DIRS=(BIOGRID-SYSTEM-LATEST.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology NCBI-Orthology Essentiality ID-Mapping)
+DIRS=(BIOGRID-SYSTEM-*.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology NCBI-Orthology Essentiality ID-Mapping)
 
 # keep only paths that exist (non-glob entries like the .tsv stay in the list even when missing)
 existing=()

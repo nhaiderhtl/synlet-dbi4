@@ -12,7 +12,7 @@ openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md für die NC
   4. Identity-Spalten hinter die vergebenen IDs setzen
 SPECIES und INTERACTION_TYPE (seed.sql) werden nur gelesen, nie verändert.
 
-Verbindung über Umgebungsvariablen SYNLET_DB_DSN, SYNLET_DB_USER, SYNLET_DB_PASSWORD
+Verbindung über Umgebungsvariablen ORACLE_DSN, APP_USER, APP_USER_PASSWORD (dieselben wie docker-compose.yml)
 (oder eine Datei .env im Projektordner, Vorlage: .env.example).
 
 Aufruf:  .venv/bin/python datenmodell/load.py              (Orthologe aus OMA + NCBI)
@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 FILES = {
-    "sl": "BIOGRID-SYSTEM-LATEST.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-5.0.263.tab3.txt.csv",
+    "sl": "BIOGRID-SYSTEM-5.0.263.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-5.0.263.tab3.txt.csv",
     "human": "BIOGRID-ORGANISM-4.4.225.mitab/BIOGRID-ORGANISM-Homo_sapiens-4.4.225.mitab.txt.csv",
     "rat": "BIOGRID-ORGANISM-4.4.225.mitab/BIOGRID-ORGANISM-Rattus_norvegicus-4.4.225.mitab.txt.csv",
     "ecoli": "BIOGRID-ORGANISM-4.4.225.mitab/BIOGRID-ORGANISM-Escherichia_coli_K12_W3110-4.4.225.mitab.txt.csv",
@@ -513,12 +513,12 @@ def connect():
                 if line and not line.startswith("#") and "=" in line:
                     k, v = line.split("=", 1)
                     os.environ.setdefault(k.strip(), v.strip())
-    missing = [v for v in ("SYNLET_DB_DSN", "SYNLET_DB_USER", "SYNLET_DB_PASSWORD") if not os.environ.get(v)]
+    missing = [v for v in ("ORACLE_DSN", "APP_USER", "APP_USER_PASSWORD") if not os.environ.get(v)]
     if missing:
         sys.exit(f"Fehler: Umgebungsvariablen fehlen: {', '.join(missing)} (Vorlage: .env.example)")
     import oracledb
-    return oracledb.connect(user=os.environ["SYNLET_DB_USER"], password=os.environ["SYNLET_DB_PASSWORD"],
-                            dsn=os.environ["SYNLET_DB_DSN"])
+    return oracledb.connect(user=os.environ["APP_USER"], password=os.environ["APP_USER_PASSWORD"],
+                            dsn=os.environ["ORACLE_DSN"])
 
 
 def insert(cur, sql, rows, label):

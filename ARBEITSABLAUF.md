@@ -48,7 +48,7 @@ flowchart TD
 
 | Ordner / Datei | Inhalt | Gen-ID |
 |---|---|---|
-| `BIOGRID-SYSTEM-LATEST.tab3/…Synthetic_Lethality-5.0.263` | alle SL-Interaktionen, alle Spezies | Entrez |
+| `BIOGRID-SYSTEM-5.0.263.tab3/…Synthetic_Lethality-5.0.263` | alle SL-Interaktionen, alle Spezies | Entrez |
 | `BIOGRID-ORGANISM-4.4.225.mitab/…` | alle Interaktionen von Mensch, Ratte, *E. coli* K-12 | Entrez (+ UniProt in den Alt-IDs) |
 | `OMA-Orthology/OMA-Pairs-HUMAN-RATNO.csv` | Orthologe Mensch ↔ Ratte (21.630 Paare) | Entrez ↔ Entrez |
 | `OMA-Orthology/OMA-Pairs-HUMAN-ECOLI.csv` | Orthologe Mensch ↔ *E. coli* MG1655 (1.034 Paare) | Entrez ↔ UniProt-Name (`DNAK_ECOLI`) |

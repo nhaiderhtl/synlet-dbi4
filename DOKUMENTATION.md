@@ -137,10 +137,11 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 
 ## 6. Bedienung
 
-Siehe [`README.md`](README.md), Abschnitt „Loslegen“. Kurzfassung:
+Siehe [`README.md`](README.md), Abschnitte „Datenbank starten“ und „Daten laden und abfragen“. Kurzfassung:
 
 ```
 ./install.sh                                   # Rohdaten
+cp .env.example .env && docker compose up -d   # Oracle 23ai Free in Docker
 ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> test_load.sql (nur PASS)
                                               (load.py --no-ncbi: Orthologe nur aus OMA)
 SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
@@ -156,7 +157,7 @@ Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (40 Prüfungen
 | Person (Git) | Aufgaben |
 |---|---|
 | nhaiderhtl | Datenanalyse pro Spezies (Notebook, HTML-Bericht), ERD und Wahrscheinlichkeitsmodell, Lade-Skript, Views, Funktion, Insight-Abfragen, diese Dokumentation (mit Unterstützung durch Claude Code) |
-| julian / Julian Mostbauer | `install.sh` und `clean.sh` (Daten-Download), `.gitignore`, ERD-Überarbeitung, Code-Reviews und Merges |
+| julian / Julian Mostbauer | `install.sh` und `clean.sh` (Daten-Download, fester Ordner für BioGRID 5.0.263), `.gitignore`, ERD-Überarbeitung, Datenbank in Docker (`docker-compose.yml`, `.env.example`), ein eigenes Lade-Skript `load_data.py` (beim Zusammenführen durch `load.py` ersetzt; seine Analyse der *E. coli*-Scores steht in `ERD.md`), Code-Reviews und Merges |
 | jbrunnerhtl | Fragensammlung (`questions.md`, `notes.md`), DDL, Seed- und Constraint-Tests (`ddl.sql`, `seed.sql`, `test_constraints.sql`), OpenSpec-Planung |
 
 ## 8. Offene Fragen an die Auftraggeberin

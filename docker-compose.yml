@@ -1,0 +1,31 @@
+# Oracle Database 23ai Free for SynLet (see README.md, "Datenbank starten").
+#
+#   cp .env.example .env      # set passwords first
+#   docker compose up -d      # first start takes ~1-2 min until "healthy"
+#
+# The image creates the application schema APP_USER in the pluggable database FREEPDB1.
+# datenmodell/ is mounted read-only so the SQL scripts can run with the sqlplus inside the container:
+#   docker compose exec oracle sh -c 'sqlplus -s "$APP_USER/$APP_USER_PASSWORD@FREEPDB1" @/datenmodell/ddl.sql'
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: synlet-oracle
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:?set ORACLE_PASSWORD in .env}
+      APP_USER: ${APP_USER:?set APP_USER in .env}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?set APP_USER_PASSWORD in .env}
+    ports:
+      - "${ORACLE_PORT:-1521}:1521"
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./datenmodell:/datenmodell:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  oracle-data:

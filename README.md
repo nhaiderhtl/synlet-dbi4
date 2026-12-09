@@ -15,32 +15,49 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 `./clean.sh` löscht die geladenen Daten wieder.
 
-### Datenbank
+## Datenbank starten
 
-Oracle ≥ 12c, eigenes Schema. Lokal am einfachsten mit Docker (unter macOS z.B. über Colima):
+Oracle 23ai Free läuft in Docker (`docker-compose.yml`, Image `gvenzl/oracle-free`). Die Daten liegen in einem
+Docker-Volume und überleben Neustarts.
 
 ```bash
-docker run -d --name synlet-oracle -p 1521:1521 \
-  -e ORACLE_PASSWORD=synlet_admin -e APP_USER=synlet -e APP_USER_PASSWORD=synlet \
-  -v "$PWD/datenmodell:/datenmodell" gvenzl/oracle-free:23-slim-faststart
-cp .env.example .env               # Verbindung für load.py (SYNLET_DB_DSN, _USER, _PASSWORD)
+cp .env.example .env          # Passwörter eintragen; .env wird nicht committet
+docker compose up -d          # erster Start ~1-2 min, fertig wenn "healthy":
+docker compose ps
 ```
 
-Dann in dieser Reihenfolge (SQL Developer, SQLcl oder `docker exec -it synlet-oracle sqlplus synlet/synlet@FREEPDB1`,
-dort Pfade mit `/datenmodell/...`):
+Die SQL-Skripte laufen mit dem `sqlplus` im Container (kein Oracle-Client auf dem Rechner nötig), als Benutzer
+`APP_USER` aus der `.env`:
 
-```sql
-@datenmodell/ddl.sql               -- 7 Tabellen neu anlegen (löscht vorhandene!)
-@datenmodell/seed.sql              -- Spezies und Interaktionsarten
-@datenmodell/test_constraints.sql  -- optional: prüft die Constraints, muss nur PASS ausgeben
+```bash
+sql() { docker compose exec -T oracle sh -c "printf 'set serveroutput on\nwhenever sqlerror exit failure\n@/datenmodell/$1\nexit\n' | sqlplus -s \"\$APP_USER/\$APP_USER_PASSWORD@FREEPDB1\""; }
+
+sql ddl.sql                   # 7 Tabellen neu anlegen (löscht vorhandene!)
+sql seed.sql                  # Spezies und Interaktionsarten
+sql test_constraints.sql      # optional: prüft die Constraints, muss nur PASS ausgeben
 ```
+
+Verbindung mit SQL Developer o.ä.: Host `localhost`, Port `1521`, Service `FREEPDB1`, Benutzer/Passwort aus `.env`.
+`docker compose down` stoppt die Datenbank, `docker compose down -v` löscht sie samt Daten.
+
+## Daten laden und abfragen
+
+Nach `ddl.sql` und `seed.sql` lädt `datenmodell/load.py` alle Rohdaten aus `./install.sh` in die Tabellen. Die
+Verbindungsdaten (`ORACLE_DSN`, `APP_USER`, `APP_USER_PASSWORD`) kommen aus derselben `.env`; das Python-Paket
+`oracledb` braucht keinen Oracle-Client.
+
 ```bash
 .venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~15 s, wiederholbar; --no-ncbi = Orthologe nur aus OMA)
+sql views.sql                          # die 5 Views
+sql sl_api.sql                         # Funktion get_sl_partners
+sql test_load.sql                      # optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
 ```
+
+- `load.py` löscht die alten Daten und lädt alles in **einer Transaktion** neu (bei einem Fehler bleibt der alte Stand).
+- Am Ende steht ein **Bericht**: geladene und übersprungene Zeilen je Quelldatei und Grund.
+- Orthologe kommen aus OMA und für die Ratte zusätzlich aus NCBI; die Herkunft steht in `ORTHOLOGY.source`.
+
 ```sql
-@datenmodell/views.sql             -- die 5 Views
-@datenmodell/sl_api.sql            -- Funktion get_sl_partners
-@datenmodell/test_load.sql         -- optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
 SELECT * FROM TABLE(get_sl_partners('BRCA1'));   -- Patientin mit mutiertem BRCA1: SL-Partner
 ```
 
@@ -57,6 +74,7 @@ Weitere Auswertungen: [`datenmodell/queries.sql`](datenmodell/queries.sql). Anna
 | [`TODO.md`](TODO.md) | was erledigt ist und was noch fehlt |
 | [`analysis/`](analysis/README.md) | Notebook, HTML-Bericht und Ergebnistabellen |
 | `install.sh`, `clean.sh` | Daten laden / löschen |
+| `docker-compose.yml`, `.env.example` | Oracle-Datenbank in Docker, Vorlage für die Verbindungsdaten |
 | `package.sh` | baut das Abgabe-ZIP aus den committeten Dateien (ohne Rohdaten) |
 | `oma_pairs.py` | lädt Orthologe aus OMA (wird von `install.sh` aufgerufen) |
 | `analyze_csv.py` | Spalten-Profil für die großen BioGRID-Dateien (`python3 analyze_csv.py DATEI`) |

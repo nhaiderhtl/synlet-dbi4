@@ -22,17 +22,17 @@ ID-Mapping/
 *.part
 
 # =========================================================================
+#  Local database credentials (template: .env.example)
+# =========================================================================
+.env
+
+# =========================================================================
 #  Generated output
 # =========================================================================
 *.log
 *.tmp
 # JSON reports from: python3 analyze_csv.py FILE --json report.json
 *report*.json
-
-# =========================================================================
-#  Local database credentials (see .env.example)
-# =========================================================================
-.env
 
 # Submission zip (built by ./package.sh)
 synlet-dbi4-abgabe.zip
