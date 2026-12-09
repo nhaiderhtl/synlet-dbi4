@@ -124,6 +124,11 @@ def throughput(text):
     return None                                  # beides oder unbekannt
 
 
+def unversioned(value):
+    """'NP_060741.3' -> 'NP_060741'; IDs ohne Version bleiben, wie sie sind."""
+    return value.split(".", 1)[0]
+
+
 def cell_lines(qualifications):
     found = [name for pat, name in CELL_LINES if re.search(pat, qualifications or "", flags=re.I)]
     return ", ".join(found)[:MAX_CELL] if found else None
@@ -136,6 +141,27 @@ def cell_lines(qualifications):
 class Genes:
     def __init__(self):
         self.by_key = {}                         # (taxon, ext_id) -> dict
+        self.xref = defaultdict(set)             # (taxon, UniProt/RefSeq ohne Version) -> {ext_id} laut BioGRID
+
+    def add_xref(self, taxon, ext_id, value):
+        """UniProt-/RefSeq-ID eines Gens merken, damit OMA-Proteine ohne Entrez-ID zugeordnet werden können."""
+        value = (value or "").strip()
+        if value and value != "-":
+            self.xref[(taxon, unversioned(value))].add(ext_id)
+
+    def by_xref(self, taxon, canonical_id, s):
+        """
+        OMA-Protein ohne Entrez-ID -> Entrez-ID des einen BioGRID-Gens mit dieser UniProt-/RefSeq-ID (Canonical ID),
+        sonst None. Passt die ID auf mehrere Gene, bleibt sie unaufgelöst (keine Raterei).
+        """
+        canonical_id = (canonical_id or "").strip()
+        matches = self.xref.get((taxon, unversioned(canonical_id))) if canonical_id else None
+        if not matches:
+            return None
+        if len(matches) > 1:
+            s["UniProt/RefSeq passt auf mehrere Gene"] += 1
+            return None
+        return next(iter(matches))
 
     def get(self, taxon, ext_id, id_type=None):
         """
@@ -163,25 +189,36 @@ class Genes:
 # ---------------------------------------------------------------------------------------------------------------------
 
 def read_uniprot_ecoli(path):
-    """UniProt E. coli MG1655: Name (THYA_ECOLI) -> Accession, Accession -> Symbol, b-Nummer, Entrez-IDs."""
-    name2acc, info = {}, {}
+    """
+    UniProt E. coli MG1655 -> (acc_by_id, acc_by_entrez, info).
+      acc_by_id:     UniProt-Name (THYA_ECOLI), Accession selbst und RefSeq ohne Version -> Accession
+      acc_by_entrez: MG1655-Entrez-ID -> Accession
+      info:          Accession -> Symbol, b-Nummer, Entrez-IDs
+    """
+    acc_by_id, acc_by_entrez, info = {}, {}, {}
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f, delimiter="\t"):
             acc = row["Entry"].strip()
-            name2acc[row["Entry Name"].strip()] = acc
+            acc_by_id[row["Entry Name"].strip()] = acc
+            acc_by_id[acc] = acc
+            for refseq in (row.get("RefSeq") or "").split(";"):
+                if refseq.strip():
+                    acc_by_id.setdefault(unversioned(refseq.strip()), acc)
             loci = row["Gene Names (ordered locus)"].split()
             info[acc] = {
                 "symbol": row["Gene Names (primary)"].strip() or None,
                 "bnum": next((l for l in loci if re.fullmatch(r"b\d{4}", l)), None),
-                "entrez": [e for e in row["GeneID"].split(";") if e.strip()],
+                "entrez": [e.strip() for e in row["GeneID"].split(";") if e.strip()],
             }
+            for e in info[acc]["entrez"]:
+                acc_by_entrez.setdefault(e, acc)
             stats["uniprot"]["gelesen"] += 1
-    return name2acc, info
+    return acc_by_id, acc_by_entrez, info
 
 
 def read_mitab_genes(path, taxon_str, key, collect=None):
     """
-    Symbole, Synonyme und Swiss-Prot-IDs aller Gene einer Spezies aus einer BioGRID-MITAB-Datei.
+    Symbole, Synonyme, Swiss-Prot- und RefSeq-IDs aller Gene einer Spezies aus einer BioGRID-MITAB-Datei.
     collect(row) wird für jede Zeile aufgerufen (zum Mitnehmen von Interaktionen in einem Durchgang).
     """
     info = {}
@@ -205,6 +242,7 @@ def read_mitab_genes(path, taxon_str, key, collect=None):
                     "symbol": names[0] if names else None,
                     "synonyms": mitab_synonyms(row[4 + side]),
                     "uniprot": mitab_values(alt, "uniprot/swiss-prot:"),
+                    "refseq": mitab_values(alt, "refseq:"),
                 }
             if collect:
                 collect(row)
@@ -244,8 +282,12 @@ def read_sl_file(path, genes, pubs, interactions):
             if ea == eb:
                 s["Gen mit sich selbst"] += 1
                 continue
-            for e, sym, syn, sp in ((ea, row[7], row[9], row[23]), (eb, row[8], row[10], row[26])):
+            for e, sym, syn, sp, xrefs in ((ea, row[7], row[9], row[23], row[23:26]),
+                                           (eb, row[8], row[10], row[26], row[26:29])):
                 g = genes.get(HUMAN, e)
+                for column in xrefs:                        # SWISS-PROT, TREMBL, REFSEQ (für OMA ohne Entrez)
+                    for v in column.split("|"):
+                        genes.add_xref(HUMAN, e, v)
                 if sym and sym != "-":
                     g["symbol"] = sym                       # SL-Datei (5.0.263) ist neuer als die MITAB
                 for v in syn.split("|"):
@@ -385,16 +427,25 @@ def read_ncbi_rat(path, genes):
 
 def read_oma_rat(path, genes, ncbi_human=frozenset()):
     """
-    OMA Mensch <-> Ratte. Ratten-Gene ohne Entrez-ID werden über die OMA-ID geführt, außer NCBI kennt für das
-    menschliche Gen schon ein Ratten-Ortholog (sonst stünde dasselbe Ratten-Gen zweimal in GENE, design.md D4).
+    OMA Mensch <-> Ratte. Fehlt einer Seite die Entrez-ID (oft, weil OMA eine Isoform ohne Entrez-ID als
+    Haupt-Isoform führt), wird ihre Canonical ID (UniProt/RefSeq) über BioGRID genau einem Gen zugeordnet.
+    Ratten-Gene, die so nicht zuzuordnen sind, werden über die OMA-ID geführt, außer NCBI kennt für das menschliche
+    Gen schon ein Ratten-Ortholog (sonst stünde dasselbe Ratten-Gen zweimal in GENE, design.md D4).
     """
     s, pairs = stats["oma_rat"], set()
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             eh, er = row["Entrez Gene HUMAN"].strip(), row["Entrez Gene RATNO"].strip()
             if not eh:
-                s["ohne Entrez-ID Mensch"] += 1           # Mensch ohne Entrez kann nie in BioGRID vorkommen
-                continue
+                eh = genes.by_xref(HUMAN, row["Canonical ID HUMAN"], s)
+                if not eh:
+                    s["Mensch ohne Entrez-ID, nicht zuzuordnen"] += 1   # nie in BioGRID
+                    continue
+                s["Mensch über UniProt/RefSeq zugeordnet"] += 1
+            if not er:
+                er = genes.by_xref(RAT, row["Canonical ID RATNO"], s)
+                if er:
+                    s["Ratte über UniProt/RefSeq zugeordnet"] += 1
             if not er and eh in ncbi_human:
                 s["Ratte ohne Entrez-ID, NCBI kennt Ortholog"] += 1
                 continue
@@ -418,17 +469,26 @@ def read_oma_rat(path, genes, ncbi_human=frozenset()):
     return pairs
 
 
-def read_oma_ecoli(path, genes, name2acc):
+def read_oma_ecoli(path, genes, acc_by_id, acc_by_entrez):
+    """
+    OMA Mensch <-> E. coli. E. coli-Seite -> UniProt-Accession über UniProt-Name, Accession, RefSeq oder Entrez
+    (ID-Mapping); menschliche Seite ohne Entrez-ID wie in read_oma_rat über UniProt/RefSeq aus BioGRID.
+    """
     s, pairs = stats["oma_ecoli"], set()
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             eh = row["Entrez Gene HUMAN"].strip()
-            acc = name2acc.get(row["Canonical ID ECOLI"].strip())
+            canonical = row["Canonical ID ECOLI"].strip()
+            acc = (acc_by_id.get(canonical) or acc_by_id.get(unversioned(canonical))
+                   or acc_by_entrez.get(row["Entrez Gene ECOLI"].strip()))
             if not eh:
-                s["ohne Entrez-ID Mensch"] += 1
-                continue
+                eh = genes.by_xref(HUMAN, row["Canonical ID HUMAN"], s)
+                if not eh:
+                    s["Mensch ohne Entrez-ID, nicht zuzuordnen"] += 1
+                    continue
+                s["Mensch über UniProt/RefSeq zugeordnet"] += 1
             if not acc:
-                s["UniProt-Name nicht in ID-Mapping"] += 1
+                s["E. coli-Protein nicht im ID-Mapping"] += 1
                 continue
             h, e = genes.get(HUMAN, eh), genes.get(ECOLI, acc)
             h["aliases"].add(("OMA", row["OMA ID HUMAN"]))
@@ -553,7 +613,7 @@ def main():
     genes, pubs, interactions = Genes(), {}, []
 
     log("==> Lese UniProt-Tabelle E. coli ...")
-    name2acc, uni_info = read_uniprot_ecoli(paths["uniprot"])
+    acc_by_id, acc_by_entrez, uni_info = read_uniprot_ecoli(paths["uniprot"])
     log("==> Lese SL-Datei (Mensch, MI:2370) ...")
     read_sl_file(paths["sl"], genes, pubs, interactions)
     log("==> Lese Mensch-Organismusdatei (Symbole, Synonyme, MI:2369), ~1 GB ...")
@@ -561,6 +621,10 @@ def main():
                                   collect=human_sgd_collector(genes, pubs, interactions))
     log("==> Lese Ratten-Organismusdatei (Symbole) ...")
     rat_info = read_mitab_genes(paths["rat"], str(RAT), "rat")
+    for taxon, info in ((HUMAN, human_info), (RAT, rat_info)):    # für OMA-Proteine ohne Entrez-ID
+        for entrez, gi in info.items():
+            for v in gi["uniprot"] + gi["refseq"]:
+                genes.add_xref(taxon, entrez, v)
     log("==> Lese E. coli W3110 (MI:2373) ...")
     read_ecoli(paths["ecoli"], genes, pubs, interactions, uni_info)
     log("==> Lese NCBI gene_info der Ratte (Symbole) ...")
@@ -572,7 +636,8 @@ def main():
     else:
         log("==> --no-ncbi: NCBI-Orthologe werden nicht geladen")
     log("==> Lese OMA-Orthologe ...")
-    orth |= read_oma_rat(paths["oma_rat"], genes, ncbi_human) | read_oma_ecoli(paths["oma_ecoli"], genes, name2acc)
+    orth |= read_oma_rat(paths["oma_rat"], genes, ncbi_human)
+    orth |= read_oma_ecoli(paths["oma_ecoli"], genes, acc_by_id, acc_by_entrez)
     log("==> Lese Essentialität ...")
     essential = read_essential(paths["essential"])
     # Alle bekannten menschlichen Gene anlegen, auch ohne SL oder Ortholog: Suche über Synonyme (H13 -> HM13)

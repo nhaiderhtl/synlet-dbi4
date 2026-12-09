@@ -76,7 +76,7 @@ flowchart TD
 - **OMA allein reicht für die Ratte nicht.** OMA bildet Haupt-Isoformen ab; ist die Haupt-Isoform eines menschlichen
   Gens keiner Entrez-ID zugeordnet, geht das Ortholog verloren (z.B. CSK ↔ CSK_RAT), und für manche Gene hat OMA gar
   kein Ratten-Ortholog (z.B. KRAS). Deshalb ergänzen die **NCBI-Orthologe** (Entrez ↔ Entrez) OMA für Mensch ↔ Ratte;
-  die Herkunft steht in `ORTHOLOGY.source`. Abbildbare menschliche SL-Paare: 573 mit OMA, ~2.100 mit OMA + NCBI.
+  die Herkunft steht in `ORTHOLOGY.source`. Abbildbare menschliche SL-Paare: 603 mit OMA, ~2.100 mit OMA + NCBI.
   NCBI versioniert die Dateien nicht, das Download-Datum steht in `NCBI-Orthology/NCBI-VERSION.txt`.
 - **Ratten-Symbole** kommen aus NCBI `gene_info`; die BioGRID-Rattendatei kennt nur 3.639 Gene.
 

@@ -30,8 +30,8 @@ FROM   species s
 ORDER  BY s.species_id;
 -- Ergebnis (3 Zeilen):
 --   Mensch   21.519 Gene    2.605 Interaktionen    2.554 SL-Paare (2.216 SL + 349 synthetic growth defect, 11 beides)
---   Ratte    18.240 Gene        0 Interaktionen        0 SL-Paare   18.240 mit menschlichem Ortholog (OMA + NCBI)
---   E. coli   3.913 Gene   95.069 Interaktionen   25.187 SL-Paare      463 mit menschlichem Ortholog (12 %)
+--   Ratte    18.270 Gene        0 Interaktionen        0 SL-Paare   18.270 mit menschlichem Ortholog (OMA + NCBI)
+--   E. coli   3.915 Gene   95.069 Interaktionen   25.187 SL-Paare      485 mit menschlichem Ortholog (12 %)
 --   -> Die Ratte hat in BioGRID keine genetischen Interaktionen; ihre Gene kommen nur über die Orthologe in die
 --      Datenbank. E. coli liefert zehnmal mehr SL-Paare als der Mensch, aber nur jedes achte E. coli-Gen hat ein
 --      menschliches Ortholog.
@@ -56,10 +56,10 @@ FROM   species s
 WHERE  s.species_id <> (SELECT species_id FROM human)
 ORDER  BY s.species_id;
 -- Ergebnis (2 Zeilen):
---   Ratte    2.216 SL-Gene, 2.106 mit Ortholog (95 %);  2.554 Paare, 2.441 mit beiden Genen abbildbar (96 %)
---   E. coli  2.216 SL-Gene,    71 mit Ortholog ( 3 %);  2.554 Paare,     2 mit beiden Genen abbildbar
---   (nur MI:2370: 1.954 Gene, davon 1.857 mit Ratten- und 65 mit E. coli-Ortholog; 2.118 von 2.216 Paaren abbildbar)
---   -> Mit OMA allein waren es bei der Ratte nur 31 % der Paare (798): Die Köder-Gene der großen Screens KRAS
+--   Ratte    2.216 SL-Gene, 2.109 mit Ortholog (95 %);  2.554 Paare, 2.444 mit beiden Genen abbildbar (96 %)
+--   E. coli  2.216 SL-Gene,    76 mit Ortholog ( 3 %);  2.554 Paare,     2 mit beiden Genen abbildbar
+--   (nur MI:2370: 1.954 Gene, davon 1.858 mit Ratten- und 68 mit E. coli-Ortholog; 2.119 von 2.216 Paaren abbildbar)
+--   -> Mit OMA allein (load.py --no-ncbi) waren es bei der Ratte nur 33 % der Paare (842): Die Köder-Gene der großen Screens KRAS
 --      (774 Paare), CSK (685) und FBXW7 (122) hatten kein Ratten-Ortholog. Bei KRAS fehlt es in OMA selbst, bei CSK
 --      und FBXW7 ist die Haupt-Isoform des menschlichen Proteins in OMA keiner Entrez-ID zugeordnet. Die NCBI-Orthologe
 --      schließen beide Lücken (siehe 2b und DOKUMENTATION.md). Ohne Ratten-Ortholog bleiben nur Gene mit höchstens
@@ -84,10 +84,10 @@ WHERE  o.species_id = (SELECT species_id FROM human)
 GROUP  BY s.species_id, s.common_name, o.sources
 ORDER  BY s.species_id, o.sources;
 -- Ergebnis (4 Zeilen):
---   Ratte    NCBI        3.832 Paare (469 mit SL-Gen)    nur NCBI, z.B. KRAS-Kras, CSK-Csk
---   Ratte    NCBI, OMA  13.080 Paare (1.592 mit SL-Gen)  beide Quellen einig
---   Ratte    OMA         3.214 Paare (166 mit SL-Gen)    nur OMA (meist 1:n, Genkopien)
---   E. coli  OMA           951 Paare (109 mit SL-Gen)    NCBI hat keine Bakterien
+--   Ratte    NCBI        3.195 Paare (386 mit SL-Gen)    nur NCBI, z.B. KRAS-Kras, CSK-Csk
+--   Ratte    NCBI, OMA  13.717 Paare (1.675 mit SL-Gen)  beide Quellen einig
+--   Ratte    OMA         3.311 Paare (171 mit SL-Gen)    nur OMA (meist 1:n, Genkopien)
+--   E. coli  OMA           997 Paare (114 mit SL-Gen)    NCBI hat keine Bakterien
 --   -> Wo beide Quellen ein Ortholog nennen, stimmen sie fast immer überein. NCBI ergänzt vor allem Gene, die OMA
 --      verliert; OMA ergänzt zusätzliche Kopien (1:n).
 
@@ -111,7 +111,8 @@ WHERE  n.source = 'NCBI'
 AND    EXISTS     (SELECT 1 FROM hr o WHERE o.h = n.h AND o.source = 'OMA')
 AND    NOT EXISTS (SELECT 1 FROM hr o WHERE o.h = n.h AND o.r = n.r AND o.source = 'OMA')
 ORDER  BY sl_paare DESC, g.symbol;
--- Ergebnis: 78 Gene, davon 9 mit SL-Paaren (TRAPPC2L, TUBA1B je 2; A1BG, IFI27, KIAA0101, PLP2, RGCC, SEC61G, UQCR11).
+-- Ergebnis: 83 Gene, davon 10 mit SL-Paaren (TRAPPC2L, TUBA1B je 2; A1BG, ALDOA, IFI27, KIAA0101, PLP2, RGCC, SEC61G,
+--   UQCR11).
 --   Fast immer nennt OMA eine Genkopie oder ein Pseudogen der Ratte (TUBA1B -> Tuba1a, RGCC -> Rgccl1,
 --   GAPDH -> Mir100hgl), NCBI das gleichnamige Gen (Tuba1b, Rgcc, Gapdh). Beide Zuordnungen bleiben gespeichert;
 --   die Gene haben damit n_orthologs >= 2 und zählen in Abfrage 5 nicht als eindeutig.
@@ -144,10 +145,10 @@ WHERE  NOT EXISTS (SELECT 1 FROM v_sl_support h
                    AND   h.support_species_id = (SELECT species_id FROM human))
 ORDER  BY v.min_score, v.n_mappings DESC, ga.symbol, gb.symbol
 FETCH  FIRST 25 ROWS ONLY;
--- Ergebnis: 1.434 Paare insgesamt (ohne FETCH FIRST), mit 155 menschlichen Genen, alle nur von E. coli gestützt
+-- Ergebnis: 1.580 Paare insgesamt (ohne FETCH FIRST), mit 162 menschlichen Genen, alle nur von E. coli gestützt
 --   (probability 0,33). Stärkstes Paar: GK-BOLA1 (E. coli glpK-bolA, Score -21,6).
---   1.144 Paare mit zwei nicht essentiellen Genen, 209 mit mindestens einem essentiellen Gen, der Rest unbekannt.
---   Viele Paare entstehen über Genfamilien: AUH, ECHDC2, ECH1 (je 110 Paare) sind Enoyl-CoA-Hydratasen, die alle auf
+--   1.260 Paare mit zwei nicht essentiellen Genen, 216 mit mindestens einem essentiellen Gen, der Rest unbekannt.
+--   Viele Paare entstehen über Genfamilien: AUH, ECHDC2, ECH1 (je 113 Paare) sind Enoyl-CoA-Hydratasen, die alle auf
 --   dieselben E. coli-Gene (caiD, fadB, ...) abbilden -> ein E. coli-Paar wird zu vielen menschlichen Paaren.
 --   Viele Scores liegen genau bei -20: Die Babu-Studie hat ihre Scores bei -20 abgeschnitten.
 --   Für die Auswahl sinnvoll: WHERE ga.is_essential = 'N' AND gb.is_essential = 'N'.
@@ -227,7 +228,7 @@ JOIN   gene ra ON ra.gene_id = oa.ortholog_gene_id
 JOIN   gene rb ON rb.gene_id = ob.ortholog_gene_id
 WHERE  p.species_id = (SELECT species_id FROM human)
 ORDER  BY p.n_publications DESC, p.n_interactions DESC, ga.symbol, gb.symbol;
--- Ergebnis: 2.380 Paare (von 2.554; mit OMA allein waren es 766), angeführt von KRAS-THOC1 (3 Studien), dann
+-- Ergebnis: 2.381 Paare (von 2.554; mit OMA allein waren es 810), angeführt von KRAS-THOC1 (3 Studien), dann
 --   ANAPC10-KRAS, ANAPC4-KRAS, ATR-PRIM1, ATR-RAD17, BCAS2-KRAS (je 2). 714 Paare enthalten KRAS, 646 CSK.
 --   Die Ratten-Symbole kommen aus NCBI gene_info (Kras, Tyms, Brca2); nur Ratten-Gene ohne Entrez-ID tragen noch
 --   die OMA-Kennung (UniProt-Name, Accession oder Ensembl-ID).

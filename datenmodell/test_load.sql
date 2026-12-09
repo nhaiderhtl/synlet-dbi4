@@ -156,10 +156,14 @@ BEGIN
            JOIN interaction i ON o.gene_id IN (i.gene_a_id, i.gene_b_id)
            JOIN interaction_type t ON t.type_id = i.type_id
            WHERE s.ncbi_taxon_id = 83333 AND t.psi_mi_code = 'MI:2370']', 60, 70);
-    check_between('rund 460 E. coli-Gene mit menschlichem Ortholog',
+    check_between('rund 485 E. coli-Gene mit menschlichem Ortholog',
         q'[SELECT COUNT(DISTINCT o.gene_id) FROM v_orthology o
            JOIN species s1 ON s1.species_id = o.species_id JOIN species s2 ON s2.species_id = o.ortholog_species_id
-           WHERE s1.ncbi_taxon_id = 83333 AND s2.ncbi_taxon_id = 9606]', 450, 475);
+           WHERE s1.ncbi_taxon_id = 83333 AND s2.ncbi_taxon_id = 9606]', 470, 500);
+    check_between('OMA ohne Entrez-ID beim Menschen: HSP90AB1 -> htpG über RefSeq NP_001258899 zugeordnet',
+        q'[SELECT COUNT(*) FROM orthology o JOIN gene h ON h.gene_id = o.gene_id_1
+           JOIN gene e ON e.gene_id = o.gene_id_2 JOIN species s ON s.species_id = e.species_id
+           WHERE h.symbol = 'HSP90AB1' AND e.symbol = 'htpG' AND s.ncbi_taxon_id = 83333 AND o.source = 'OMA']', 1, 1);
 
     DBMS_OUTPUT.PUT_LINE('--- Views');
     check_between('v_gene_lookup: H13 -> HM13 (Mensch)',
@@ -185,9 +189,9 @@ BEGIN
     check_between('v_sl_pair: jedes Paar genau einmal',
         q'[SELECT COUNT(*) FROM (SELECT species_id, gene_a_id, gene_b_id FROM v_sl_pair
            GROUP BY species_id, gene_a_id, gene_b_id HAVING COUNT(*) > 1)]', 0, 0);
-    check_between('v_sl_support: rund 1.430 menschliche Paare von E. coli gestützt',
+    check_between('v_sl_support: rund 1.580 menschliche Paare von E. coli gestützt',
         q'[SELECT COUNT(*) FROM v_sl_support v JOIN species s ON s.species_id = v.support_species_id
-           WHERE s.ncbi_taxon_id = 83333]', 1390, 1480);
+           WHERE s.ncbi_taxon_id = 83333]', 1540, 1620);
     check_between('v_sl_support: kein Paar aus zwei gleichen Genen',
         'SELECT COUNT(*) FROM v_sl_support WHERE human_gene_a_id >= human_gene_b_id', 0, 0);
     check_between('v_sl_target: BRCA1 -> PARP1, gestützt vom Menschen, probability 1/3',

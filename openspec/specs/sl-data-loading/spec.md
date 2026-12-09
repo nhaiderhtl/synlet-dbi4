@@ -104,10 +104,12 @@ genau einmal in PUBLICATION stehen, mit Erstautor und Jahr, soweit die Quelle si
 - **THEN** verweisen alle auf dieselbe PUBLICATION-Zeile
 
 ### Requirement: Orthologe aus OMA
-Die OMA-Paare Mensch ↔ Ratte (über Entrez) und Mensch ↔ *E. coli* (über UniProt-Name → UniProt-Accession) MUST als
-ORTHOLOGY mit `source = 'OMA'` geladen werden, ohne Duplikate. OMA-Zeilen ohne auflösbare ID auf einer Seite MUST
-übersprungen und am Ende gezählt ausgegeben werden; ein Ratten-Gen ohne Entrez-ID gilt über seine OMA-ID als
-auflösbar. Hat NCBI für ein menschliches Gen ein Ratten-Ortholog, MUST eine OMA-Zeile dieses Gens, deren Ratten-Seite
+Die OMA-Paare Mensch ↔ Ratte (über Entrez) und Mensch ↔ *E. coli* (über UniProt-Name, Accession, RefSeq oder
+Entrez → UniProt-Accession) MUST als ORTHOLOGY mit `source = 'OMA'` geladen werden, ohne Duplikate. Fehlt einem
+menschlichen oder Ratten-Protein in OMA die Entrez-ID, MUST seine Canonical ID (UniProt-Accession oder RefSeq, ohne
+Version) dem Gen zugeordnet werden, bei dem BioGRID diese ID führt, sofern es genau eines ist. OMA-Zeilen ohne
+auflösbare ID auf einer Seite MUST übersprungen und am Ende gezählt ausgegeben werden; ein Ratten-Gen ohne Entrez-ID
+gilt über seine OMA-ID als auflösbar. Hat NCBI für ein menschliches Gen ein Ratten-Ortholog, MUST eine OMA-Zeile dieses Gens, deren Ratten-Seite
 keine Entrez-ID hat, übersprungen werden (sonst stünde dasselbe Ratten-Gen zweimal in GENE). Gene, die nur in OMA
 vorkommen, MUST dafür angelegt werden.
 
@@ -118,7 +120,11 @@ vorkommen, MUST dafür angelegt werden.
 
 #### Scenario: E. coli-Gene mit menschlichem Ortholog
 - **WHEN** die *E. coli*-Gene mit mindestens einem menschlichen Ortholog gezählt werden
-- **THEN** sind es rund 460
+- **THEN** sind es rund 485
+
+#### Scenario: Menschliches Protein ohne Entrez-ID in OMA
+- **WHEN** OMA für HSP90AB1 nur die Isoform `NP_001258899.1` (ohne Entrez-ID) mit `htpG` paart
+- **THEN** steht das Paar HSP90AB1 ↔ htpG trotzdem in ORTHOLOGY, weil BioGRID diese RefSeq-ID bei HSP90AB1 führt
 
 #### Scenario: Keine doppelten Ratten-Gene über die OMA-ID
 - **WHEN** ein menschliches Gen ein NCBI-Ratten-Ortholog hat
