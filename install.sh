@@ -4,12 +4,13 @@
 #
 # Our species: Rattus norvegicus, Escherichia coli K-12 (all K12 strains) and Homo sapiens.
 #
-#   1. Synthetic lethality: BIOGRID-SYSTEM-LATEST.tab3.zip     -> only the Synthetic_Lethality file
+#   1. Synthetic lethality: BIOGRID-SYSTEM-5.0.263.tab3.zip    -> only the Synthetic_Lethality file
+#                           (pinned to 5.0.263 as the assignment requires, not "LATEST")
 #   2. Interactions:        BIOGRID-ORGANISM-4.4.225.mitab.zip -> only the files for our organisms
 #   3. Orthology:           OMA pairs Homo sapiens <-> Rattus norvegicus / E. coli K-12 (MG1655), CSV with
 #                           Entrez Gene IDs (the ID BioGRID uses) -- done by oma_pairs.py
 #   4. Essentiality:        G-HumanEssential.tsv (SNAP BioData)
-#   5. ID mapping E. coli:  UniProt table of E. coli K-12 MG1655 (accession, entry name, gene, b-number, Entrez).
+#   5. ID mapping E. coli:  UniProt table of E. coli K-12 MG1655 (accession, entry name, gene, b-number, Entrez, RefSeq).
 #                           Needed because BioGRID's E. coli data is strain W3110 (own Entrez IDs) but OMA uses
 #                           MG1655: the UniProt accession is the same in both strains and bridges the two.
 #
@@ -26,10 +27,11 @@ set -euo pipefail
 BASE_URL="https://downloads.thebiogrid.org/Download/BioGRID"
 # NOTE: the "/File/..." links on the website are HTML pages; the real zips live under "/Download/...".
 
-SYSTEM_URL="$BASE_URL/Latest-Release/BIOGRID-SYSTEM-LATEST.tab3.zip"
-SYSTEM_DIR="BIOGRID-SYSTEM-LATEST.tab3"
+SYSTEM_VERSION="5.0.263"
+SYSTEM_URL="$BASE_URL/Release-Archive/BIOGRID-$SYSTEM_VERSION/BIOGRID-SYSTEM-$SYSTEM_VERSION.tab3.zip"
+SYSTEM_DIR="BIOGRID-SYSTEM-$SYSTEM_VERSION.tab3"
 SYSTEM_PATTERNS=(
-    "BIOGRID-SYSTEM-Synthetic_Lethality-*.tab3.txt"   # version number changes with each release
+    "BIOGRID-SYSTEM-Synthetic_Lethality-$SYSTEM_VERSION.tab3.txt"
 )
 
 ORGANISM_VERSION="4.4.225"
@@ -50,7 +52,7 @@ ESSENTIAL_URL="https://snap.stanford.edu/biodata/datasets/10033/files/G-HumanEss
 ESSENTIAL_DIR="Essentiality"
 ESSENTIAL_FILE="G-HumanEssential.tsv"
 
-IDMAP_URL="https://rest.uniprot.org/uniprotkb/stream?query=proteome:UP000000625&fields=accession,id,gene_primary,gene_oln,xref_geneid&format=tsv&compressed=true"
+IDMAP_URL="https://rest.uniprot.org/uniprotkb/stream?query=proteome:UP000000625&fields=accession,id,gene_primary,gene_oln,xref_geneid,xref_refseq&format=tsv&compressed=true"
 IDMAP_DIR="ID-Mapping"
 IDMAP_FILE="UniProt-ECOLI-MG1655.tsv"
 
@@ -116,7 +118,7 @@ fetch() {
 
 # --- main ------------------------------------------------------------------
 
-fetch "BIOGRID-SYSTEM-LATEST.tab3" "$SYSTEM_URL" "$SYSTEM_DIR" "${SYSTEM_PATTERNS[@]}"
+fetch "BIOGRID-SYSTEM-$SYSTEM_VERSION.tab3" "$SYSTEM_URL" "$SYSTEM_DIR" "${SYSTEM_PATTERNS[@]}"
 fetch "BIOGRID-ORGANISM-$ORGANISM_VERSION.mitab" "$ORGANISM_URL" "$ORGANISM_DIR" "${ORGANISM_PATTERNS[@]}"
 
 # Orthology (OMA)

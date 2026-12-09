@@ -114,7 +114,8 @@ BEGIN
     check_true('Interaktion mit und ohne Veröffentlichung gespeichert, IDs vergeben',
                v_int1 IS NOT NULL AND v_int2 IS NOT NULL AND v_int1 <> v_int2);
 
-    INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2) VALUES (v_h1, v_human, v_e1, v_ecoli)
+    INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2, ortholog_type)
+        VALUES (v_h1, v_human, v_e1, v_ecoli, '1:1')
         RETURNING orthology_id INTO v_orth;
     check_true('Ortholog Mensch - E. coli gespeichert', v_orth IS NOT NULL);
 
@@ -175,6 +176,9 @@ BEGIN
         orthology_sql(v_h2, v_rat, v_e2, v_ecoli), c_parent);
     expect_error('Ortholog: doppeltes Genpaar',
         orthology_sql(v_h1, v_human, v_e1, v_ecoli), c_unique);
+    expect_error('Ortholog: ungültiger Typ (2:2)',
+        'INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2, ortholog_type) VALUES ('
+            || v_h2 || ', ' || v_human || ', ' || v_e2 || ', ' || v_ecoli || ', ''2:2'')', c_check);
 
     -- Löschverhalten
     expect_error('Gen mit Interaktionen kann nicht gelöscht werden',

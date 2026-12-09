@@ -129,12 +129,14 @@ CREATE TABLE orthology (
     species_id_1    NUMBER          NOT NULL,
     gene_id_2       NUMBER          NOT NULL,
     species_id_2    NUMBER          NOT NULL,
+    ortholog_type   VARCHAR2(3),
     CONSTRAINT pk_orthology                 PRIMARY KEY (orthology_id),
     CONSTRAINT uk_orthology_pair            UNIQUE (gene_id_1, gene_id_2),
     CONSTRAINT fk_orthology_gene_1          FOREIGN KEY (gene_id_1, species_id_1) REFERENCES gene (gene_id, species_id),
     CONSTRAINT fk_orthology_gene_2          FOREIGN KEY (gene_id_2, species_id_2) REFERENCES gene (gene_id, species_id),
     -- zwei verschiedene Spezies, nur in einer Richtung gespeichert
-    CONSTRAINT ck_orthology_species_order   CHECK (species_id_1 < species_id_2)
+    CONSTRAINT ck_orthology_species_order   CHECK (species_id_1 < species_id_2),
+    CONSTRAINT ck_orthology_type            CHECK (ortholog_type IN ('1:1', '1:n', 'm:1', 'm:n'))
 );
 
 
@@ -183,3 +185,4 @@ COMMENT ON COLUMN interaction.score           IS 'Score laut Quelle; zählt nur 
 COMMENT ON COLUMN interaction.cell_line       IS 'Zelllinie der Messung, z.B. HeLa, T47D oder NULL';
 
 COMMENT ON TABLE  orthology                   IS 'Ein Ortholog-Paar zwischen zwei verschiedenen Spezies (species_id_1 < species_id_2)';
+COMMENT ON COLUMN orthology.ortholog_type     IS 'Typ laut OMA aus Sicht von Gen 1: 1:1 (eindeutig), 1:n, m:1, m:n (Genkopien) oder NULL';
