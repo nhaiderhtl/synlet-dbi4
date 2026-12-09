@@ -2,8 +2,8 @@
 -- SynLet: prüft den geladenen Datenstand, die Views und get_sl_partners. Nach load.py, views.sql und sl_api.sql.
 --
 -- Jede Prüfung gibt PASS oder FAIL aus (mit dem gemessenen Wert). Ändert nichts an den Daten.
--- Erwartete Zahlen stammen aus der Vorab-Auswertung der Rohdaten (openspec/changes/archive/2026-12-09-load-data-and-views/
--- proposal.md, openspec/changes/add-ncbi-rat-orthologs/proposal.md für die Ratte)
+-- Erwartete Zahlen stammen aus der Vorab-Auswertung der Rohdaten (proposal.md der Changes
+-- openspec/changes/archive/2026-12-09-load-data-and-views und ...-add-ncbi-rat-orthologs für die Ratte)
 -- und haben eine Toleranz; weicht eine Zahl stark ab, zuerst den ID-Abgleich in load.py prüfen.
 -- =====================================================================================================================
 

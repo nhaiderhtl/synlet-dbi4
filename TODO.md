@@ -34,10 +34,10 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] Schritt 6: Kategorien (`queries.sql` Nr. 3 neue Hypothese, Nr. 4 konserviert/E. coli-Status, Nr. 5 Ratte
       testbar), bekannte Paare (Nr. 7)
 - [x] Ratten-Orthologe, die OMA verliert (CSK, FBXW7) oder nicht hat (KRAS): über NCBI Orthologs ergänzt
-      (573 → 2.118 abbildbare SL-Paare, `openspec/changes/add-ncbi-rat-orthologs/`)
+      (573 → 2.118 abbildbare SL-Paare, `openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/`)
 - [x] Ratten-Symbole aus NCBI gene_info (Kras statt Q66MH4)
 - [ ] (nur falls NCBI nicht erlaubt ist) OMA-Isoformen über die OMA-API retten (Weg A in
-      `openspec/changes/add-ncbi-rat-orthologs/design.md`); würde auch 91 *E. coli*-Zeilen retten
+      `openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md`); würde auch 91 *E. coli*-Zeilen retten
 - [ ] (optional) Abschnitt 7/8 des Notebooks auf die Datenbank umstellen, HTML-Bericht neu erzeugen
 
 ## Optional

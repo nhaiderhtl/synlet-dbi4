@@ -5,7 +5,7 @@ SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, PUBLICATION
 Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
 
 Ablauf (siehe openspec/changes/archive/2026-12-09-load-data-and-views/design.md, D1-D7, und
-openspec/changes/add-ncbi-rat-orthologs/design.md für die NCBI-Orthologe):
+openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md für die NCBI-Orthologe):
   1. prüfen, ob alle Rohdateien da sind (sonst Abbruch, bevor etwas geschrieben wird)
   2. alle Dateien lesen und im Speicher abgleichen (Gene über Entrez bzw. UniProt, nie über Namen)
   3. in EINER Transaktion: alte Daten löschen (DELETE), alles neu einfügen, COMMIT; bei Fehler ROLLBACK

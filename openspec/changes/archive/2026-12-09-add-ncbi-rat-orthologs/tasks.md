@@ -52,6 +52,6 @@
 
 ## 7. Abschluss
 
-- [ ] 7.1 Gesamtlauf auf frischer Instanz: `install.sh` (nur NCBI nachladen), `ddl.sql`, `seed.sql`,
+- [x] 7.1 Gesamtlauf auf frischer Instanz: `install.sh` (nur NCBI nachladen), `ddl.sql`, `seed.sql`,
       `test_constraints.sql`, `load.py`, `views.sql`, `sl_api.sql`, `test_load.sql`, `queries.sql`; verifiziert, wenn
       nur `PASS` ausgegeben wird und keine Abfrage einen Fehler meldet
