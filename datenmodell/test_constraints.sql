@@ -14,6 +14,7 @@ DECLARE
     c_check     CONSTANT PLS_INTEGER := -2290;
     c_parent    CONSTANT PLS_INTEGER := -2291;
     c_child     CONSTANT PLS_INTEGER := -2292;
+    c_not_null  CONSTANT PLS_INTEGER := -1400;
 
     v_fails     PLS_INTEGER := 0;
     v_human     species.species_id%TYPE;
@@ -67,10 +68,12 @@ DECLARE
             || CASE WHEN p_source IS NULL THEN 'NULL' ELSE '''' || p_source || '''' END || ')';
     END;
 
-    FUNCTION orthology_sql(p_g1 NUMBER, p_s1 NUMBER, p_g2 NUMBER, p_s2 NUMBER) RETURN VARCHAR2 IS
+    FUNCTION orthology_sql(p_g1 NUMBER, p_s1 NUMBER, p_g2 NUMBER, p_s2 NUMBER, p_source VARCHAR2 DEFAULT 'OMA')
+        RETURN VARCHAR2 IS
     BEGIN
-        RETURN 'INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2) VALUES ('
-            || p_g1 || ', ' || p_s1 || ', ' || p_g2 || ', ' || p_s2 || ')';
+        RETURN 'INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2, source) VALUES ('
+            || p_g1 || ', ' || p_s1 || ', ' || p_g2 || ', ' || p_s2 || ', '
+            || CASE WHEN p_source IS NULL THEN 'NULL' ELSE '''' || p_source || '''' END || ')';
     END;
 BEGIN
     -- -----------------------------------------------------------------------------------------------------------------
@@ -114,7 +117,8 @@ BEGIN
     check_true('Interaktion mit und ohne Veröffentlichung gespeichert, IDs vergeben',
                v_int1 IS NOT NULL AND v_int2 IS NOT NULL AND v_int1 <> v_int2);
 
-    INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2) VALUES (v_h1, v_human, v_e1, v_ecoli)
+    INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2, source)
+        VALUES (v_h1, v_human, v_e1, v_ecoli, 'OMA')
         RETURNING orthology_id INTO v_orth;
     check_true('Ortholog Mensch - E. coli gespeichert', v_orth IS NOT NULL);
 
@@ -173,8 +177,15 @@ BEGIN
         orthology_sql(v_e2, v_ecoli, v_h2, v_human), c_check);
     expect_error('Ortholog: Spezies passt nicht zum Gen',
         orthology_sql(v_h2, v_rat, v_e2, v_ecoli), c_parent);
-    expect_error('Ortholog: doppeltes Genpaar',
-        orthology_sql(v_h1, v_human, v_e1, v_ecoli), c_unique);
+    expect_error('Ortholog: doppeltes Genpaar aus derselben Quelle',
+        orthology_sql(v_h1, v_human, v_e1, v_ecoli, 'OMA'), c_unique);
+    expect_error('Ortholog: ohne Quelle',
+        orthology_sql(v_h1, v_human, v_e2, v_ecoli, NULL), c_not_null);
+    expect_error('Ortholog: unbekannte Quelle (ENSEMBL)',
+        orthology_sql(v_h1, v_human, v_e2, v_ecoli, 'ENSEMBL'), c_check);
+    EXECUTE IMMEDIATE orthology_sql(v_h1, v_human, v_e1, v_ecoli, 'NCBI');
+    SELECT COUNT(*) INTO v_count FROM orthology WHERE gene_id_1 = v_h1 AND gene_id_2 = v_e1;
+    check_true('Ortholog: gleiches Genpaar aus zwei Quellen (OMA + NCBI) erlaubt', v_count = 2);
 
     -- Löschverhalten
     expect_error('Gen mit Interaktionen kann nicht gelöscht werden',

@@ -114,6 +114,7 @@ erDiagram
         NUMBER species_id_1 FK "CHECK species_id_1 kleiner species_id_2"
         NUMBER gene_id_2 FK
         NUMBER species_id_2 FK
+        VARCHAR2 source "OMA oder NCBI, UK(gene_id_1, gene_id_2, source)"
     }
 ```
 
@@ -127,7 +128,7 @@ erDiagram
 | `INTERACTION_TYPE` | eine Interaktionsart (PSI-MI) | `counts_as_sl`: Zählt diese Art als SL? `score_max`: nur bis zu diesem Score |
 | `PUBLICATION` | eine Veröffentlichung | wird von vielen Interaktionen geteilt |
 | `INTERACTION` | eine Messung zwischen zwei Genen derselben Spezies | ein Paar kann mehrere Messungen haben |
-| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies | Grundlage für das Mapping auf den Menschen |
+| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies laut einer Quelle | Grundlage für das Mapping auf den Menschen; `source` = OMA oder NCBI |
 
 ### Constraints
 
@@ -136,7 +137,8 @@ erDiagram
   garantiert aus derselben Spezies, bei Orthologen werden die Spezies korrekt mitgeführt.
 - `INTERACTION`: `CHECK (gene_a_id < gene_b_id)` macht Paare ungerichtet (A–B = B–A).
 - `ORTHOLOGY`: `CHECK (species_id_1 < species_id_2)` heißt immer zwei **verschiedene** Spezies, nur in einer Richtung
-  gespeichert. `UNIQUE (gene_id_1, gene_id_2)` verhindert Duplikate.
+  gespeichert. `UNIQUE (gene_id_1, gene_id_2, source)` verhindert Duplikate innerhalb einer Quelle; steht ein Paar in
+  OMA und NCBI, gibt es zwei Zeilen, und `v_orthology` fasst sie zusammen (`sources = 'NCBI, OMA'`).
 - Beim Laden der *E. coli*-Daten (Stamm W3110) läuft der Abgleich mit OMA (Stamm MG1655) über die UniProt-ID. In der
   Datenbank ist *E. coli* K-12 deshalb eine einzige Spezies.
 
@@ -145,7 +147,7 @@ erDiagram
 | View | Liefert |
 |---|---|
 | `v_gene_lookup` | `(gene_id, ncbi_taxon_id, name, name_upper)`: Symbol und alle Aliase, für die Suche nach `H13` (ohne Groß-/Kleinschreibung über `name_upper`) |
-| `v_orthology` | Orthologe in **beiden Richtungen** (`gene_id`, `ortholog_gene_id`, beide Spezies), `n_orthologs` = Anzahl Orthologe in der Zielspezies (1 = eindeutig) |
+| `v_orthology` | Orthologe in **beiden Richtungen** (`gene_id`, `ortholog_gene_id`, beide Spezies), ein Paar einmal, auch wenn mehrere Quellen es nennen (`sources`); `n_orthologs` = Anzahl verschiedener Orthologe in der Zielspezies (1 = eindeutig) |
 | `v_sl_pair` | die SL-Paare jeder Spezies: Interaktionen mit `counts_as_sl = 'Y'` und (`score_max IS NULL` oder `score <= score_max`), ohne Duplikate |
 | `v_sl_support` | welche Spezies welches **menschliche** Paar stützt (eine Zeile pro Paar und Spezies) |
 | `v_sl_target` | pro mutiertem Gen die SL-Partner mit `probability`, `n_support_species`, `support_species`, `n_mappings`, `target_essential`; zum Sortieren zusätzlich `n_publications` und `min_score` |
@@ -194,7 +196,7 @@ Spezies zustande.
 |---|---|---|
 | Spezies | beliebig viele | Mensch 9606, Ratte 10116, *E. coli* K-12 83333 |
 | Interaktionen | alle Arten | Mensch: SL (MI:2370) und synthetic growth defect (MI:2369); *E. coli*: negativ genetisch (MI:2373, `score_max = −20`). Die Ratte hat keine SL-Daten |
-| Orthologie | jedes Spezies-Paar | OMA Mensch ↔ Ratte, Mensch ↔ *E. coli* |
+| Orthologie | jedes Spezies-Paar, mehrere Quellen | OMA Mensch ↔ Ratte, Mensch ↔ *E. coli*; NCBI Orthologs Mensch ↔ Ratte (ergänzt OMA, das z.B. KRAS nicht abbildet) |
 | Essentialität | pro Gen | Mensch (`G-HumanEssential`) |
 
 ## Bewusst weggelassen (später nachrüstbar, ohne Bestehendes umzubauen)

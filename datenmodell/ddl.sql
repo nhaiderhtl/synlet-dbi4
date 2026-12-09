@@ -129,12 +129,15 @@ CREATE TABLE orthology (
     species_id_1    NUMBER          NOT NULL,
     gene_id_2       NUMBER          NOT NULL,
     species_id_2    NUMBER          NOT NULL,
+    source          VARCHAR2(10)    NOT NULL,
     CONSTRAINT pk_orthology                 PRIMARY KEY (orthology_id),
-    CONSTRAINT uk_orthology_pair            UNIQUE (gene_id_1, gene_id_2),
+    -- ein Genpaar einmal pro Quelle (dasselbe Paar aus OMA und NCBI = zwei Zeilen, v_orthology fasst zusammen)
+    CONSTRAINT uk_orthology_pair_source     UNIQUE (gene_id_1, gene_id_2, source),
     CONSTRAINT fk_orthology_gene_1          FOREIGN KEY (gene_id_1, species_id_1) REFERENCES gene (gene_id, species_id),
     CONSTRAINT fk_orthology_gene_2          FOREIGN KEY (gene_id_2, species_id_2) REFERENCES gene (gene_id, species_id),
     -- zwei verschiedene Spezies, nur in einer Richtung gespeichert
-    CONSTRAINT ck_orthology_species_order   CHECK (species_id_1 < species_id_2)
+    CONSTRAINT ck_orthology_species_order   CHECK (species_id_1 < species_id_2),
+    CONSTRAINT ck_orthology_source          CHECK (source IN ('OMA', 'NCBI'))
 );
 
 
@@ -182,4 +185,5 @@ COMMENT ON COLUMN interaction.throughput      IS 'HTP (High Throughput) oder LTP
 COMMENT ON COLUMN interaction.score           IS 'Score laut Quelle; zählt nur bis interaction_type.score_max';
 COMMENT ON COLUMN interaction.cell_line       IS 'Zelllinie der Messung, z.B. HeLa, T47D oder NULL';
 
-COMMENT ON TABLE  orthology                   IS 'Ein Ortholog-Paar zwischen zwei verschiedenen Spezies (species_id_1 < species_id_2)';
+COMMENT ON TABLE  orthology                   IS 'Ein Ortholog-Paar laut einer Quelle, zwischen zwei verschiedenen Spezies (species_id_1 < species_id_2)';
+COMMENT ON COLUMN orthology.source            IS 'Quelle der Zuordnung: OMA oder NCBI (NCBI Orthologs)';

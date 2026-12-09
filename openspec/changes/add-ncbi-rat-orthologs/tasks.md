@@ -17,10 +17,10 @@
 
 ## 3. Schema (D3)
 
-- [ ] 3.1 `ddl.sql`: `ORTHOLOGY.source` mit `NOT NULL`, `CHECK`, `UNIQUE (gene_id_1, gene_id_2, source)`, Kommentar;
+- [x] 3.1 `ddl.sql`: `ORTHOLOGY.source` mit `NOT NULL`, `CHECK`, `UNIQUE (gene_id_1, gene_id_2, source)`, Kommentar;
       `ERD.md` und `ERD.puml` nachziehen; verifiziert, wenn `ddl.sql` zweimal fehlerfrei läuft und die Constraint-Namen
       der Namenskonvention folgen
-- [ ] 3.2 `test_constraints.sql`: Fälle aus der Spec (fehlende/unbekannte Quelle abgewiesen, gleiches Paar aus zwei
+- [x] 3.2 `test_constraints.sql`: Fälle aus der Spec (fehlende/unbekannte Quelle abgewiesen, gleiches Paar aus zwei
       Quellen erlaubt, doppelt aus derselben Quelle abgewiesen); verifiziert, wenn die Ausgabe nur `PASS` enthält
 
 ## 4. Laden (`load.py`, D4, D5)

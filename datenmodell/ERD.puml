@@ -95,11 +95,13 @@ package "Abbildung" {
     * species_id_1 : NUMBER <<FK>>
     * gene_id_2 : NUMBER <<FK>>
     * species_id_2 : NUMBER <<FK>>
+    * source : VARCHAR2(10)
     ..
     FK (gene_id_1, species_id_1) -> GENE
     FK (gene_id_2, species_id_2) -> GENE
     CHECK species_id_1 < species_id_2
-    UK (gene_id_1, gene_id_2)
+    CHECK source IN ('OMA', 'NCBI')
+    UK (gene_id_1, gene_id_2, source)
   }
 }
 
