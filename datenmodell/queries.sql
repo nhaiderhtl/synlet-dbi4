@@ -29,7 +29,8 @@ SELECT s.common_name                                                            
 FROM   species s
 ORDER  BY s.species_id;
 -- Ergebnis (3 Zeilen):
---   Mensch   21.519 Gene    2.605 Interaktionen    2.554 SL-Paare (2.216 SL + 349 synthetic growth defect, 11 beides)
+--   Mensch   21.519 Gene   12.025 Interaktionen    2.556 SL-Paare (2.216 SL + 349 synthetic growth defect, 11 beides,
+--                                                  + 2 negativ genetisch mit Score <= -20)
 --   Ratte    18.270 Gene        0 Interaktionen        0 SL-Paare   18.270 mit menschlichem Ortholog (OMA + NCBI)
 --   E. coli   3.915 Gene   95.069 Interaktionen   25.187 SL-Paare      485 mit menschlichem Ortholog (12 %)
 --   -> Die Ratte hat in BioGRID keine genetischen Interaktionen; ihre Gene kommen nur über die Orthologe in die
@@ -56,10 +57,10 @@ FROM   species s
 WHERE  s.species_id <> (SELECT species_id FROM human)
 ORDER  BY s.species_id;
 -- Ergebnis (2 Zeilen):
---   Ratte    2.216 SL-Gene, 2.109 mit Ortholog (95 %);  2.554 Paare, 2.444 mit beiden Genen abbildbar (96 %)
---   E. coli  2.216 SL-Gene,    76 mit Ortholog ( 3 %);  2.554 Paare,     2 mit beiden Genen abbildbar
+--   Ratte    2.219 SL-Gene, 2.112 mit Ortholog (95 %);  2.556 Paare, 2.446 mit beiden Genen abbildbar (96 %)
+--   E. coli  2.219 SL-Gene,    76 mit Ortholog ( 3 %);  2.556 Paare,     2 mit beiden Genen abbildbar
 --   (nur MI:2370: 1.954 Gene, davon 1.858 mit Ratten- und 68 mit E. coli-Ortholog; 2.119 von 2.216 Paaren abbildbar)
---   -> Mit OMA allein (load.py --no-ncbi) waren es bei der Ratte nur 33 % der Paare (842): Die Köder-Gene der großen Screens KRAS
+--   -> Mit OMA allein (load.py --no-ncbi) waren es bei der Ratte nur 33 % der Paare (844): Die Köder-Gene der großen Screens KRAS
 --      (774 Paare), CSK (685) und FBXW7 (122) hatten kein Ratten-Ortholog. Bei KRAS fehlt es in OMA selbst, bei CSK
 --      und FBXW7 ist die Haupt-Isoform des menschlichen Proteins in OMA keiner Entrez-ID zugeordnet. Die NCBI-Orthologe
 --      schließen beide Lücken (siehe 2b und DOKUMENTATION.md). Ohne Ratten-Ortholog bleiben nur Gene mit höchstens
@@ -84,8 +85,8 @@ WHERE  o.species_id = (SELECT species_id FROM human)
 GROUP  BY s.species_id, s.common_name, o.sources
 ORDER  BY s.species_id, o.sources;
 -- Ergebnis (4 Zeilen):
---   Ratte    NCBI        3.195 Paare (386 mit SL-Gen)    nur NCBI, z.B. KRAS-Kras, CSK-Csk
---   Ratte    NCBI, OMA  13.717 Paare (1.675 mit SL-Gen)  beide Quellen einig
+--   Ratte    NCBI        3.195 Paare (387 mit SL-Gen)    nur NCBI, z.B. KRAS-Kras, CSK-Csk
+--   Ratte    NCBI, OMA  13.717 Paare (1.677 mit SL-Gen)  beide Quellen einig
 --   Ratte    OMA         3.311 Paare (171 mit SL-Gen)    nur OMA (meist 1:n, Genkopien)
 --   E. coli  OMA           997 Paare (114 mit SL-Gen)    NCBI hat keine Bakterien
 --   -> Wo beide Quellen ein Ortholog nennen, stimmen sie fast immer überein. NCBI ergänzt vor allem Gene, die OMA
@@ -203,7 +204,7 @@ SELECT ecoli_status, COUNT(*) AS paare
 FROM   status
 GROUP  BY ecoli_status
 ORDER  BY paare DESC;
--- Ergebnis (2 Zeilen):  kein Ortholog 2.552   nicht gemessen 2   (gemessen, nicht SL: 0   SL: 0)
+-- Ergebnis (2 Zeilen):  kein Ortholog 2.554   nicht gemessen 2   (gemessen, nicht SL: 0   SL: 0)
 --   -> Konservierte SL lässt sich mit diesen Daten nicht zeigen: Nur 2 menschliche SL-Paare haben überhaupt auf beiden
 --      Seiten ein E. coli-Ortholog (ME3-ME2 und ALDH2-RPL11), und keines davon wurde in den E. coli-Screens gemessen.
 --      ME3 und ME2 bilden sogar auf dasselbe E. coli-Gen ab und sind dort gar nicht als Paar messbar.
@@ -228,7 +229,7 @@ JOIN   gene ra ON ra.gene_id = oa.ortholog_gene_id
 JOIN   gene rb ON rb.gene_id = ob.ortholog_gene_id
 WHERE  p.species_id = (SELECT species_id FROM human)
 ORDER  BY p.n_publications DESC, p.n_interactions DESC, ga.symbol, gb.symbol;
--- Ergebnis: 2.381 Paare (von 2.554; mit OMA allein waren es 810), angeführt von KRAS-THOC1 (3 Studien), dann
+-- Ergebnis: 2.383 Paare (von 2.556; mit OMA allein waren es 812), angeführt von KRAS-THOC1 (3 Studien), dann
 --   ANAPC10-KRAS, ANAPC4-KRAS, ATR-PRIM1, ATR-RAD17, BCAS2-KRAS (je 2). 714 Paare enthalten KRAS, 646 CSK.
 --   Die Ratten-Symbole kommen aus NCBI gene_info (Kras, Tyms, Brca2); nur Ratten-Gene ohne Entrez-ID tragen noch
 --   die OMA-Kennung (UniProt-Name, Accession oder Ensembl-ID).
@@ -278,7 +279,9 @@ JOIN   gene ga ON ga.gene_id = i.gene_a_id
 JOIN   gene gb ON gb.gene_id = i.gene_b_id
 LEFT   JOIN publication p ON p.publication_id = i.publication_id
 WHERE  (ga.symbol, gb.symbol) IN (('BRCA1', 'PARP1'), ('PARP1', 'BRCA1'));
--- Ergebnis: 1 Interaktion: BioGRID 2342182, synthetic lethality, HTP, Zelllinie HeLa, PubMed 27453043 (Srivas R, 2016).
+-- Ergebnis: 2 Interaktionen: BioGRID 2342182, synthetic lethality, HTP, Zelllinie HeLa, PubMed 27453043 (Srivas R,
+--   2016), und BioGRID 2208315, negative genetic interaction ohne Score, PubMed 28319113 (Shen JP, 2017). Die zweite
+--   zählt nicht als SL (MI:2373 ohne Score liegt nicht unter score_max), zeigt aber eine weitere Studie.
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 8b Belegkette eines nur von E. coli gestützten Paars: menschliches Paar -> E. coli-Orthologe -> E. coli-Messung

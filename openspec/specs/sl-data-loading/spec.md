@@ -66,14 +66,13 @@ Quelle).
 - **THEN** sind es weniger als 1 %
 
 ### Requirement: Geladene Interaktionen
-Es MUST nur Interaktionen geladen werden, bei denen beide Gene aus derselben geladenen Spezies stammen und die
-Interaktionsart in INTERACTION_TYPE steht:
-
-- Mensch: alle Einträge der SL-Datei (MI:2370) und die Einträge „synthetic growth defect“ (MI:2369) der
-  Mensch-Organismusdatei.
-- *E. coli*: **alle** negativ-genetischen Messungen (MI:2373) mit ihrem Score, auch oberhalb von −20, damit
-  „gemessen, nicht SL“ von „nie gemessen“ unterscheidbar bleibt.
-- Ratte: keine (BioGRID hat keine SL-Daten).
+Es MUST jede Interaktion aus der SL-Datei und den Organismus-Dateien (Mensch, Ratte, *E. coli*) geladen werden, bei
+der beide Gene aus derselben geladenen Spezies stammen und deren Interaktionsart in INTERACTION_TYPE steht. Welche
+Arten das sind, MUST allein der Seed bestimmen, nicht `load.py`; die Zeilen der SL-Datei gelten als MI:2370.
+Interaktionen MUST mit ihrem Score geladen werden, auch oberhalb von `score_max`, damit „gemessen, nicht SL“ von
+„nie gemessen“ unterscheidbar bleibt. Steht dieselbe BioGRID-Interaktion in der SL-Datei und in einer
+Organismus-Datei, MUST sie einmal gespeichert werden, mit den Angaben der SL-Datei und fehlenden Angaben aus der
+Organismus-Datei.
 
 Jedes Paar MUST sortiert (`gene_a_id < gene_b_id`) gespeichert werden; Einträge eines Gens mit sich selbst MUST
 übersprungen werden. Die BioGRID-Interaktions-ID MUST als `source_record_id` gespeichert werden. Die Zelllinie MUST
@@ -86,6 +85,15 @@ beim Menschen aus der Spalte „Qualifications“ erkannt werden (wie im Noteboo
 #### Scenario: E. coli gemessen und SL
 - **WHEN** die ungerichteten *E. coli*-Paare mit Art MI:2373 gezählt werden, einmal alle und einmal mit Score ≤ −20
 - **THEN** sind es rund 94.500 bzw. rund 25.200
+
+#### Scenario: Seed bestimmt die Arten
+- **WHEN** der Seed MI:2373 enthält
+- **THEN** werden auch die rund 9.400 menschlichen MI:2373-Messungen geladen, und B4GALT1–B4GALT3 (Score −24,6)
+  steht in `v_sl_pair`
+
+#### Scenario: Dieselbe Interaktion in SL-Datei und MITAB
+- **WHEN** eine MI:2370-Interaktion in der SL-Datei und in der Mensch-Organismusdatei steht
+- **THEN** gibt es genau eine INTERACTION-Zeile, mit Durchsatz und Zelllinie aus der SL-Datei
 
 #### Scenario: Bekannte klinische Paare
 - **WHEN** nach den menschlichen Paaren BRCA1–PARP1, BRCA2–PARP1 und SMARCA4–SMARCA2 gesucht wird

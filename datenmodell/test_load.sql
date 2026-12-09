@@ -87,11 +87,24 @@ BEGIN
            JOIN interaction_type t ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2370']', 2194, 2238);
     check_between('E. coli: rund 94.500 gemessene Paare MI:2373',
         q'[SELECT COUNT(DISTINCT i.gene_a_id || '-' || i.gene_b_id) FROM interaction i
-           JOIN interaction_type t ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2373']', 92600, 96400);
+           JOIN interaction_type t ON t.type_id = i.type_id JOIN species s ON s.species_id = i.species_id
+           WHERE t.psi_mi_code = 'MI:2373' AND s.ncbi_taxon_id = 83333]', 92600, 96400);
     check_between('E. coli: rund 25.200 Paare mit Score <= -20',
         q'[SELECT COUNT(DISTINCT i.gene_a_id || '-' || i.gene_b_id) FROM interaction i
-           JOIN interaction_type t ON t.type_id = i.type_id WHERE t.psi_mi_code = 'MI:2373' AND i.score <= -20]',
+           JOIN interaction_type t ON t.type_id = i.type_id JOIN species s ON s.species_id = i.species_id
+           WHERE t.psi_mi_code = 'MI:2373' AND s.ncbi_taxon_id = 83333 AND i.score <= -20]',
         24700, 25700);
+    check_between('Seed bestimmt die Arten: Mensch hat rund 9.400 Messungen MI:2373',
+        q'[SELECT COUNT(*) FROM interaction i
+           JOIN interaction_type t ON t.type_id = i.type_id JOIN species s ON s.species_id = i.species_id
+           WHERE t.psi_mi_code = 'MI:2373' AND s.ncbi_taxon_id = 9606]', 9200, 9650);
+    check_between('Mensch MI:2373 mit Score <= -20 zählt als SL: B4GALT1-B4GALT3 in v_sl_pair',
+        q'[SELECT COUNT(*) FROM v_sl_pair p JOIN gene ga ON ga.gene_id = p.gene_a_id
+           JOIN gene gb ON gb.gene_id = p.gene_b_id
+           WHERE (ga.symbol, gb.symbol) IN (('B4GALT1', 'B4GALT3'), ('B4GALT3', 'B4GALT1'))]', 1, 1);
+    check_between('SL-Datei und MITAB zusammengeführt: MI:2370 behält den Durchsatz (höchstens 2 ohne)',
+        q'[SELECT COUNT(*) FROM interaction i JOIN interaction_type t ON t.type_id = i.type_id
+           WHERE t.psi_mi_code = 'MI:2370' AND i.throughput IS NULL]', 0, 2);
     check_between('Ratte: keine Interaktionen',
         q'[SELECT COUNT(*) FROM interaction i JOIN species s ON s.species_id = i.species_id
            WHERE s.ncbi_taxon_id = 10116]', 0, 0);
