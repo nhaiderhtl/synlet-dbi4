@@ -2,7 +2,7 @@
 
 ## 1. Vorbereitung
 
-- [ ] 1.1 Changes `setup-oracle-database` und `load-data-and-views` archivieren (`/opsx:archive`); verifiziert, wenn
+- [x] 1.1 Changes `setup-oracle-database` und `load-data-and-views` archivieren (`/opsx:archive`); verifiziert, wenn
       `openspec list --specs` die Specs `sl-database-schema`, `sl-data-loading` und `sl-analysis-views` zeigt und
       `openspec validate add-ncbi-rat-orthologs --strict` keine Archiv-Hinweise mehr meldet
 
