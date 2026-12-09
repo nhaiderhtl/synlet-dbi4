@@ -8,11 +8,11 @@
 
 ## 2. Daten (`install.sh`, D2)
 
-- [ ] 2.1 NCBI-Orthologe gestreamt herunterladen und auf Mensch ↔ Ratte filtern, gene_info der Ratte laden,
+- [x] 2.1 NCBI-Orthologe gestreamt herunterladen und auf Mensch ↔ Ratte filtern, gene_info der Ratte laden,
       `NCBI-VERSION.txt` schreiben; `clean.sh` und `.gitignore` ergänzen; verifiziert, wenn
       `NCBI-Orthologs-HUMAN-RATNO.tsv` rund 16.900 Zeilen hat, KRAS (3845) → 24525 enthält und `./install.sh` ohne
       `--force` die Dateien als vorhanden erkennt
-- [ ] 2.2 `ARBEITSABLAUF.md` (Schritt 0: Tabelle der Rohdaten, Versionen und Annahmen) um die NCBI-Dateien ergänzen;
+- [x] 2.2 `ARBEITSABLAUF.md` (Schritt 0: Tabelle der Rohdaten, Versionen und Annahmen) um die NCBI-Dateien ergänzen;
       verifiziert, wenn beide Dateien mit Herkunft, Größe und Gen-ID beschrieben sind
 
 ## 3. Schema (D3)

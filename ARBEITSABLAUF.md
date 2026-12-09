@@ -24,7 +24,7 @@ flowchart TD
     subgraph R["0 · Rohdaten (./install.sh)"]
         SL["BioGRID SL-Datei<br/>(alle Spezies, nur SL)"]
         ORG["BioGRID Organismus-Dateien<br/>Mensch · Ratte · E. coli"]
-        OMA["OMA-Orthologe<br/>Mensch↔Ratte · Mensch↔E. coli"]
+        OMA["OMA-Orthologe<br/>Mensch↔Ratte · Mensch↔E. coli<br/>+ NCBI-Orthologe Mensch↔Ratte"]
         IDM["UniProt-Tabelle E. coli MG1655<br/>(ID-Brücke)"]
         ESS["Essentialität Mensch"]
     end
@@ -54,6 +54,8 @@ flowchart TD
 | `OMA-Orthology/OMA-Pairs-HUMAN-ECOLI.csv` | Orthologe Mensch ↔ *E. coli* MG1655 (1.034 Paare) | Entrez ↔ UniProt-Name (`DNAK_ECOLI`) |
 | `ID-Mapping/UniProt-ECOLI-MG1655.tsv` | *E. coli*: UniProt-Accession, UniProt-Name, Symbol, b-Nummer, Entrez | Brücke |
 | `Essentiality/G-HumanEssential.tsv` | 18.528 Gene des Menschen: essentiell / nicht essentiell | Entrez |
+| `NCBI-Orthology/NCBI-Orthologs-HUMAN-RATNO.tsv` | Orthologe Mensch ↔ Ratte aus NCBI `gene_orthologs` (16.912 Paare, alle 1:1), ergänzt OMA | Entrez ↔ Entrez |
+| `NCBI-Orthology/Rattus_norvegicus.gene_info.tsv` | alle Gene der Ratte: Symbol, Synonyme, Beschreibung | Entrez |
 
 **Versionen und Annahmen zu den Daten** (geprüft am 09.12.2026):
 
@@ -71,6 +73,12 @@ flowchart TD
   *E. coli*-Eintrag der SL-Datei ist ein Paar *E. coli* × Hefe und zählt nicht.
 - **OMA führt keinen W3110-Stamm** (nur MG1655, BW2952, DH10B, DH1). Deshalb ist die UniProt-Brücke W3110 ↔ MG1655
   nötig.
+- **OMA allein reicht für die Ratte nicht.** OMA bildet Haupt-Isoformen ab; ist die Haupt-Isoform eines menschlichen
+  Gens keiner Entrez-ID zugeordnet, geht das Ortholog verloren (z.B. CSK ↔ CSK_RAT), und für manche Gene hat OMA gar
+  kein Ratten-Ortholog (z.B. KRAS). Deshalb ergänzen die **NCBI-Orthologe** (Entrez ↔ Entrez) OMA für Mensch ↔ Ratte;
+  die Herkunft steht in `ORTHOLOGY.source`. Abbildbare menschliche SL-Paare: 573 mit OMA, ~2.100 mit OMA + NCBI.
+  NCBI versioniert die Dateien nicht, das Download-Datum steht in `NCBI-Orthology/NCBI-VERSION.txt`.
+- **Ratten-Symbole** kommen aus NCBI `gene_info`; die BioGRID-Rattendatei kennt nur 3.639 Gene.
 
 ## Schritt 1: Einlesen und vereinheitlichen
 

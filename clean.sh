@@ -21,10 +21,14 @@ FILES=(
     BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Homo_sapiens-*.mitab.txt.csv
     OMA-Orthology/OMA-Pairs-*.csv
     OMA-Orthology/*.part
+    OMA-Orthology/OMA-VERSION.txt
+    NCBI-Orthology/NCBI-Orthologs-HUMAN-RATNO.tsv
+    NCBI-Orthology/Rattus_norvegicus.gene_info.tsv
+    NCBI-Orthology/NCBI-VERSION.txt
     Essentiality/G-HumanEssential.tsv
     ID-Mapping/UniProt-ECOLI-MG1655.tsv
 )
-DIRS=(BIOGRID-SYSTEM-LATEST.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology Essentiality ID-Mapping)
+DIRS=(BIOGRID-SYSTEM-LATEST.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology NCBI-Orthology Essentiality ID-Mapping)
 
 # keep only paths that exist (non-glob entries like the .tsv stay in the list even when missing)
 existing=()

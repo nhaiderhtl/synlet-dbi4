@@ -15,7 +15,7 @@ Dasselbe Genpaar MUST pro Quelle höchstens einmal vorkommen; dasselbe Paar aus 
 - **WHEN** ein Ortholog-Paar ein Gen mit einer `species_id` angibt, zu der das Gen nicht gehört
 - **THEN** weist die Datenbank die Zeile ab
 
-#### Scenario: Doppeltes Paar aus derselben Quelle
+#### Scenario: Doppeltes Paar
 - **WHEN** dasselbe Genpaar mit derselben Quelle ein zweites Mal eingefügt wird
 - **THEN** weist die Datenbank die zweite Zeile ab
 

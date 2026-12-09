@@ -14,6 +14,11 @@
 #   5. ID mapping E. coli:  UniProt table of E. coli K-12 MG1655 (accession, entry name, gene, b-number, Entrez).
 #                           Needed because BioGRID's E. coli data is strain W3110 (own Entrez IDs) but OMA uses
 #                           MG1655: the UniProt accession is the same in both strains and bridges the two.
+#   6. Rat orthology (NCBI): gene_orthologs.gz (all species, ~130 MB) streamed and filtered to Homo sapiens <->
+#                           Rattus norvegicus (Entrez <-> Entrez, ~17,000 rows). Complements OMA, which misses e.g.
+#                           KRAS and loses orthologs whose human main isoform has no Entrez ID (e.g. CSK).
+#   7. Rat gene names (NCBI): Rattus_norvegicus.gene_info (Entrez -> symbol, synonyms).
+#                           NCBI files are not versioned: their Last-Modified dates go to NCBI-VERSION.txt.
 #
 # Only the needed files are extracted; the zips are deleted afterwards.
 # BioGRID files get a ".csv" suffix appended (like the old txt_to_csv.sh); they stay TAB-separated.
@@ -21,7 +26,7 @@
 # Usage:  ./install.sh            (run from anywhere; files land next to this script)
 #         ./install.sh --force    (re-download even if the files already exist)
 #
-# Requirements: curl or wget, unzip, gzip, python3.  ~400 MB download, ~1.1 GB on disk (Homo sapiens alone is ~1 GB).
+# Requirements: curl or wget, unzip, gzip, awk, python3.  ~530 MB download, ~1.1 GB on disk (Homo sapiens alone is ~1 GB).
 
 set -euo pipefail
 
@@ -57,6 +62,13 @@ IDMAP_URL="https://rest.uniprot.org/uniprotkb/stream?query=proteome:UP000000625&
 IDMAP_DIR="ID-Mapping"
 IDMAP_FILE="UniProt-ECOLI-MG1655.tsv"
 
+NCBI_DIR="NCBI-Orthology"
+NCBI_ORTHO_URL="https://ftp.ncbi.nlm.nih.gov/gene/DATA/gene_orthologs.gz"
+NCBI_ORTHO_FILE="NCBI-Orthologs-HUMAN-RATNO.tsv"
+NCBI_INFO_URL="https://ftp.ncbi.nlm.nih.gov/gene/DATA/GENE_INFO/Mammalia/Rattus_norvegicus.gene_info.gz"
+NCBI_INFO_FILE="Rattus_norvegicus.gene_info.tsv"
+NCBI_VERSION_FILE="NCBI-VERSION.txt"
+
 FORCE=0
 [[ "${1:-}" == "--force" || "${1:-}" == "-f" ]] && FORCE=1
 
@@ -71,8 +83,12 @@ for tool in unzip gzip python3; do
 done
 if command -v curl >/dev/null 2>&1; then
     download() { curl -fL --retry 3 --progress-bar -o "$2" "$1"; }
+    stream() { curl -fsSL --retry 3 "$1"; }
+    last_modified() { curl -fsSI "$1" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p'; }
 elif command -v wget >/dev/null 2>&1; then
     download() { wget -q --show-progress -O "$2" "$1"; }
+    stream() { wget -qO- "$1"; }
+    last_modified() { wget -S --spider -q "$1" 2>&1 | sed -n 's/^ *[Ll]ast-[Mm]odified: //p'; }
 else
     die "neither 'curl' nor 'wget' is installed."
 fi
@@ -155,6 +171,33 @@ else
     gzip -dc "$TMP_DIR/$IDMAP_FILE.gz" > "$TMP_DIR/$IDMAP_FILE"
     mv -f "$TMP_DIR/$IDMAP_FILE" "$IDMAP_DIR/$IDMAP_FILE"
     echo "    $IDMAP_DIR/$IDMAP_FILE"
+fi
+
+# Rat orthology + gene names (NCBI)
+if [[ $FORCE -eq 0 && -f "$NCBI_DIR/$NCBI_ORTHO_FILE" && -f "$NCBI_DIR/$NCBI_INFO_FILE" ]]; then
+    echo "==> NCBI rat orthology: already present in $NCBI_DIR/ (use --force to re-download)"
+else
+    echo "==> Downloading NCBI orthologs (~130 MB, keeping only Homo sapiens <-> Rattus norvegicus) ..."
+    mkdir -p "$NCBI_DIR"
+    stream "$NCBI_ORTHO_URL" | gzip -dc \
+        | awk -F'\t' 'NR == 1 || ($1 == "9606" && $4 == "10116") || ($1 == "10116" && $4 == "9606")' \
+        > "$TMP_DIR/$NCBI_ORTHO_FILE"
+    [[ $(wc -l < "$TMP_DIR/$NCBI_ORTHO_FILE") -gt 10000 ]] || die "NCBI orthologs: unexpectedly few human-rat rows."
+    mv -f "$TMP_DIR/$NCBI_ORTHO_FILE" "$NCBI_DIR/$NCBI_ORTHO_FILE"
+    echo "    $NCBI_DIR/$NCBI_ORTHO_FILE ($(($(wc -l < "$NCBI_DIR/$NCBI_ORTHO_FILE") - 1)) pairs)"
+
+    echo "==> Downloading NCBI gene info Rattus norvegicus ..."
+    download "$NCBI_INFO_URL" "$TMP_DIR/$NCBI_INFO_FILE.gz"
+    gzip -dc "$TMP_DIR/$NCBI_INFO_FILE.gz" > "$TMP_DIR/$NCBI_INFO_FILE"
+    mv -f "$TMP_DIR/$NCBI_INFO_FILE" "$NCBI_DIR/$NCBI_INFO_FILE"
+    echo "    $NCBI_DIR/$NCBI_INFO_FILE"
+
+    {
+        echo "downloaded: $(date -u +%Y-%m-%d)"
+        echo "gene_orthologs.gz last-modified: $(last_modified "$NCBI_ORTHO_URL" || echo unknown)"
+        echo "Rattus_norvegicus.gene_info.gz last-modified: $(last_modified "$NCBI_INFO_URL" || echo unknown)"
+    } > "$NCBI_DIR/$NCBI_VERSION_FILE"
+    echo "    $NCBI_DIR/$NCBI_VERSION_FILE"
 fi
 
 echo "==> Done."
