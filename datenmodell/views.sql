@@ -31,19 +31,26 @@ JOIN   species s ON s.species_id = g.species_id;
 
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- v_orthology: Ortholog-Paare in beiden Richtungen.
--- n_orthologs = Anzahl Orthologe des Gens in der Zielspezies (1 = eindeutig, > 1 = Genkopien / 1:n).
+-- v_orthology: Ortholog-Paare in beiden Richtungen, ein Paar pro Richtung genau einmal, auch wenn es aus mehreren
+-- Quellen stammt (sources = 'NCBI, OMA'). Die Gruppierung ist nötig, sonst würde ein doppelt belegtes Paar in
+-- v_sl_support doppelt gezählt.
+-- n_orthologs = Anzahl verschiedener Orthologe des Gens in der Zielspezies (1 = eindeutig, > 1 = Genkopien / 1:n).
 -- ---------------------------------------------------------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_orthology AS
-SELECT gene_id, species_id, ortholog_gene_id, ortholog_species_id,
+SELECT gene_id, species_id, ortholog_gene_id, ortholog_species_id, sources,
        COUNT(*) OVER (PARTITION BY gene_id, ortholog_species_id) AS n_orthologs
 FROM (
-    SELECT gene_id_1 AS gene_id, species_id_1 AS species_id, gene_id_2 AS ortholog_gene_id,
-           species_id_2 AS ortholog_species_id
-    FROM   orthology
-    UNION ALL
-    SELECT gene_id_2, species_id_2, gene_id_1, species_id_1
-    FROM   orthology
+    SELECT gene_id, species_id, ortholog_gene_id, ortholog_species_id,
+           LISTAGG(source, ', ') WITHIN GROUP (ORDER BY source) AS sources
+    FROM (
+        SELECT gene_id_1 AS gene_id, species_id_1 AS species_id, gene_id_2 AS ortholog_gene_id,
+               species_id_2 AS ortholog_species_id, source
+        FROM   orthology
+        UNION ALL
+        SELECT gene_id_2, species_id_2, gene_id_1, species_id_1, source
+        FROM   orthology
+    )
+    GROUP BY gene_id, species_id, ortholog_gene_id, ortholog_species_id
 );
 
 
@@ -140,7 +147,7 @@ GROUP  BY d.query_gene_id, gq.symbol, d.target_gene_id, gt.symbol, gt.is_essenti
 
 
 COMMENT ON TABLE v_gene_lookup IS 'Gen unter jedem Namen (Symbol, Aliase); Suche über name_upper und ncbi_taxon_id';
-COMMENT ON TABLE v_orthology   IS 'Orthologe in beiden Richtungen, n_orthologs = Anzahl Orthologe in der Zielspezies';
+COMMENT ON TABLE v_orthology   IS 'Orthologe in beiden Richtungen, ein Paar einmal (sources = Quellen), n_orthologs = Anzahl verschiedener Orthologe in der Zielspezies';
 COMMENT ON TABLE v_sl_pair     IS 'SL-Paare pro Spezies (counts_as_sl = Y, Score bis score_max)';
 COMMENT ON TABLE v_sl_support  IS 'Stützende Spezies pro menschlichem Paar, mit Anzahl Abbildungen';
 COMMENT ON TABLE v_sl_target   IS 'Mutiertes Gen -> SL-Partner mit probability = stützende Spezies / alle Spezies';

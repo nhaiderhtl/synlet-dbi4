@@ -35,7 +35,7 @@
 
 ## 5. Views (D6)
 
-- [ ] 5.1 `v_orthology` mit Gruppierung, `sources` und `n_orthologs` auf verschiedenen Orthologen; verifiziert, wenn
+- [x] 5.1 `v_orthology` mit Gruppierung, `sources` und `n_orthologs` auf verschiedenen Orthologen; verifiziert, wenn
       TYMS ↔ Tyms genau eine Zeile pro Richtung mit `sources = 'NCBI, OMA'` und `n_orthologs = 1` liefert und
       `v_sl_support` für *E. coli* unverändert 1.434 Paare liefert
 
