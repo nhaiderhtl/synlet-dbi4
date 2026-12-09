@@ -4,7 +4,8 @@ SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, PUBLICATION
 
 Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
 
-Ablauf (siehe openspec/changes/load-data-and-views/design.md, D1-D7):
+Ablauf (siehe openspec/changes/archive/2026-12-09-load-data-and-views/design.md, D1-D7, und
+openspec/changes/add-ncbi-rat-orthologs/design.md für die NCBI-Orthologe):
   1. prüfen, ob alle Rohdateien da sind (sonst Abbruch, bevor etwas geschrieben wird)
   2. alle Dateien lesen und im Speicher abgleichen (Gene über Entrez bzw. UniProt, nie über Namen)
   3. in EINER Transaktion: alte Daten löschen (DELETE), alles neu einfügen, COMMIT; bei Fehler ROLLBACK
@@ -14,7 +15,8 @@ SPECIES und INTERACTION_TYPE (seed.sql) werden nur gelesen, nie verändert.
 Verbindung über Umgebungsvariablen SYNLET_DB_DSN, SYNLET_DB_USER, SYNLET_DB_PASSWORD
 (oder eine Datei .env im Projektordner, Vorlage: .env.example).
 
-Aufruf:  .venv/bin/python datenmodell/load.py
+Aufruf:  .venv/bin/python datenmodell/load.py              (Orthologe aus OMA + NCBI)
+         .venv/bin/python datenmodell/load.py --no-ncbi    (nur OMA, wie in der Angabe)
 """
 
 import csv
@@ -35,6 +37,8 @@ FILES = {
     "oma_ecoli": "OMA-Orthology/OMA-Pairs-HUMAN-ECOLI.csv",
     "uniprot": "ID-Mapping/UniProt-ECOLI-MG1655.tsv",
     "essential": "Essentiality/G-HumanEssential.tsv",
+    "ncbi_rat": "NCBI-Orthology/NCBI-Orthologs-HUMAN-RATNO.tsv",
+    "rat_gene_info": "NCBI-Orthology/Rattus_norvegicus.gene_info.tsv",
 }
 
 HUMAN, RAT, ECOLI = 9606, 10116, 83333          # NCBI-Taxonomie wie in seed.sql
@@ -334,13 +338,65 @@ def read_ecoli(path, genes, pubs, interactions, uni_info):
 # 3. Orthologe (OMA)
 # ---------------------------------------------------------------------------------------------------------------------
 
-def read_oma_rat(path, genes):
+def read_rat_gene_info(path):
+    """NCBI gene_info der Ratte: Entrez -> Symbol, Synonyme."""
+    info = {}
+    with open(path, encoding="utf-8") as f:
+        next(f)
+        for line in f:
+            row = line.rstrip("\n").split("\t")
+            if len(row) < 5 or row[0] != str(RAT):
+                stats["rat_gene_info"]["Zeile unvollständig oder andere Spezies"] += 1
+                continue
+            syn = [] if row[4] == "-" else row[4].split("|")
+            info[row[1]] = {"symbol": row[2], "synonyms": syn}
+    stats["rat_gene_info"]["Gene"] = len(info)
+    return info
+
+
+def read_ncbi_rat(path, genes):
+    """NCBI Orthologs Mensch <-> Ratte (Entrez <-> Entrez). Liefert die Paare und die menschlichen Gene mit Ortholog."""
+    s, pairs, human_with_rat = stats["ncbi_rat"], set(), set()
+    with open(path, encoding="utf-8") as f:
+        next(f)
+        for line in f:
+            row = line.rstrip("\n").split("\t")
+            if len(row) < 5:
+                s["Zeile unvollständig"] += 1
+                continue
+            if row[0] == str(HUMAN) and row[3] == str(RAT):
+                eh, er = row[1], row[4]
+            elif row[0] == str(RAT) and row[3] == str(HUMAN):
+                eh, er = row[4], row[1]
+            else:
+                s["andere Spezies"] += 1
+                continue
+            genes.get(HUMAN, eh)
+            genes.get(RAT, er)
+            key = ((HUMAN, eh), (RAT, er), "NCBI")
+            if key in pairs:
+                s["doppelt"] += 1
+                continue
+            pairs.add(key)
+            human_with_rat.add(eh)
+            s["geladen"] += 1
+    return pairs, human_with_rat
+
+
+def read_oma_rat(path, genes, ncbi_human=frozenset()):
+    """
+    OMA Mensch <-> Ratte. Ratten-Gene ohne Entrez-ID werden über die OMA-ID geführt, außer NCBI kennt für das
+    menschliche Gen schon ein Ratten-Ortholog (sonst stünde dasselbe Ratten-Gen zweimal in GENE, design.md D4).
+    """
     s, pairs = stats["oma_rat"], set()
     with open(path, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             eh, er = row["Entrez Gene HUMAN"].strip(), row["Entrez Gene RATNO"].strip()
             if not eh:
                 s["ohne Entrez-ID Mensch"] += 1           # Mensch ohne Entrez kann nie in BioGRID vorkommen
+                continue
+            if not er and eh in ncbi_human:
+                s["Ratte ohne Entrez-ID, NCBI kennt Ortholog"] += 1
                 continue
             h = genes.get(HUMAN, eh)
             if er:
@@ -353,7 +409,7 @@ def read_oma_rat(path, genes):
             r["aliases"].add(("OMA", row["OMA ID RATNO"]))
             h["fallback"] = h["fallback"] or row["Canonical ID HUMAN"]
             r["fallback"] = r["fallback"] or re.sub(r"_RAT$", "", row["Canonical ID RATNO"])
-            key = ((HUMAN, eh), (RAT, er))
+            key = ((HUMAN, eh), (RAT, er), "OMA")
             if key in pairs:
                 s["doppelt"] += 1
                 continue
@@ -378,7 +434,7 @@ def read_oma_ecoli(path, genes, name2acc):
             h["aliases"].add(("OMA", row["OMA ID HUMAN"]))
             e["aliases"].add(("OMA", row["OMA ID ECOLI"]))
             h["fallback"] = h["fallback"] or row["Canonical ID HUMAN"]
-            key = ((HUMAN, eh), (ECOLI, acc))
+            key = ((HUMAN, eh), (ECOLI, acc), "OMA")
             if key in pairs:
                 s["doppelt (mehrere Entrez-IDs je Protein)"] += 1
                 continue
@@ -391,7 +447,7 @@ def read_oma_ecoli(path, genes, name2acc):
 # 4. Gene vervollständigen: Symbol, Aliase, Essentialität
 # ---------------------------------------------------------------------------------------------------------------------
 
-def finish_genes(genes, human_info, rat_info, uni_info, essential):
+def finish_genes(genes, human_info, rat_info, rat_ncbi, uni_info, essential):
     for g in genes:
         t, ext = g["taxon"], g["ext_id"]
         if t == HUMAN:
@@ -402,10 +458,11 @@ def finish_genes(genes, human_info, rat_info, uni_info, essential):
                 g["aliases"].update(("UNIPROT", v) for v in hi["uniprot"])
             g["essential"] = essential.get(ext)
         elif t == RAT:
-            ri = rat_info.get(ext)
-            if ri:
-                g["symbol"] = g["symbol"] or ri["symbol"]
-                g["aliases"].update(("SYNONYM", v) for v in ri["synonyms"])
+            # Symbol zuerst aus NCBI gene_info (alle Ratten-Gene), dann aus BioGRID (nur Gene mit Interaktionen)
+            for ri in (rat_ncbi.get(ext), rat_info.get(ext)):
+                if ri:
+                    g["symbol"] = g["symbol"] or ri["symbol"]
+                    g["aliases"].update(("SYNONYM", v) for v in ri["synonyms"])
         else:
             ui = uni_info.get(ext)
             if ui:
@@ -472,8 +529,13 @@ def insert(cur, sql, rows, label):
 
 def main():
     t0 = time.time()
-    paths = {k: os.path.join(ROOT, v) for k, v in FILES.items()}
-    missing = [FILES[k] for k, p in paths.items() if not os.path.exists(p)]
+    use_ncbi = "--no-ncbi" not in sys.argv[1:]
+    unknown = [a for a in sys.argv[1:] if a != "--no-ncbi"]
+    if unknown:
+        sys.exit(f"Fehler: unbekannte Option {unknown[0]} (erlaubt: --no-ncbi)")
+    files = {k: v for k, v in FILES.items() if use_ncbi or k != "ncbi_rat"}
+    paths = {k: os.path.join(ROOT, v) for k, v in files.items()}
+    missing = [files[k] for k, p in paths.items() if not os.path.exists(p)]
     if missing:
         sys.exit("Fehler: Rohdaten fehlen:\n  " + "\n  ".join(missing) + "\nZuerst ./install.sh ausführen.")
 
@@ -501,15 +563,23 @@ def main():
     rat_info = read_mitab_genes(paths["rat"], str(RAT), "rat")
     log("==> Lese E. coli W3110 (MI:2373) ...")
     read_ecoli(paths["ecoli"], genes, pubs, interactions, uni_info)
+    log("==> Lese NCBI gene_info der Ratte (Symbole) ...")
+    rat_ncbi = read_rat_gene_info(paths["rat_gene_info"])
+    orth, ncbi_human = set(), frozenset()
+    if use_ncbi:
+        log("==> Lese NCBI-Orthologe Mensch <-> Ratte ...")
+        orth, ncbi_human = read_ncbi_rat(paths["ncbi_rat"], genes)
+    else:
+        log("==> --no-ncbi: NCBI-Orthologe werden nicht geladen")
     log("==> Lese OMA-Orthologe ...")
-    orth = read_oma_rat(paths["oma_rat"], genes) | read_oma_ecoli(paths["oma_ecoli"], genes, name2acc)
+    orth |= read_oma_rat(paths["oma_rat"], genes, ncbi_human) | read_oma_ecoli(paths["oma_ecoli"], genes, name2acc)
     log("==> Lese Essentialität ...")
     essential = read_essential(paths["essential"])
     # Alle bekannten menschlichen Gene anlegen, auch ohne SL oder Ortholog: Suche über Synonyme (H13 -> HM13)
     # und Essentialität sollen für jedes Gen funktionieren.
     for entrez in list(human_info) + list(essential):
         genes.get(HUMAN, entrez)
-    finish_genes(genes, human_info, rat_info, uni_info, essential)
+    finish_genes(genes, human_info, rat_info, rat_ncbi, uni_info, essential)
 
     # --- IDs vergeben ------------------------------------------------------------------------------------------------
     ids = {}
@@ -535,9 +605,9 @@ def main():
                          pub_ids.get(it["pubmed"]), it["src"], it["throughput"], it["score"], it["cell"]))
 
     orth_rows = []
-    for k1, k2 in sorted(orth):
+    for k1, k2, source in sorted(orth):
         (g1, s1), (g2, s2) = sorted(((ids[k1], species[k1[0]]), (ids[k2], species[k2[0]])), key=lambda x: x[1])
-        orth_rows.append((len(orth_rows) + 1, g1, s1, g2, s2))
+        orth_rows.append((len(orth_rows) + 1, g1, s1, g2, s2, source))
 
     # --- schreiben ---------------------------------------------------------------------------------------------------
     log("==> Schreibe in die Datenbank (eine Transaktion) ...")
@@ -552,8 +622,8 @@ def main():
         insert(cur, "INSERT INTO interaction (interaction_id, species_id, gene_a_id, gene_b_id, type_id, "
                     "publication_id, source_record_id, throughput, score, cell_line) "
                     "VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9, :10)", int_rows, "INTERACTION")
-        insert(cur, "INSERT INTO orthology (orthology_id, gene_id_1, species_id_1, gene_id_2, species_id_2) "
-                    "VALUES (:1, :2, :3, :4, :5)", orth_rows, "ORTHOLOGY")
+        insert(cur, "INSERT INTO orthology (orthology_id, gene_id_1, species_id_1, gene_id_2, species_id_2, source) "
+                    "VALUES (:1, :2, :3, :4, :5, :6)", orth_rows, "ORTHOLOGY")
         conn.commit()
     except Exception:
         conn.rollback()
@@ -569,7 +639,8 @@ def main():
 
     # --- Bericht -----------------------------------------------------------------------------------------------------
     log("\n==> Bericht: geladen / übersprungen pro Quelle")
-    for key in ("sl", "human", "rat", "ecoli", "oma_rat", "oma_ecoli", "uniprot", "gene", "gene_alias"):
+    for key in ("sl", "human", "rat", "ecoli", "rat_gene_info", "ncbi_rat", "oma_rat", "oma_ecoli", "uniprot",
+                "gene", "gene_alias"):
         if stats[key]:
             label = FILES.get(key, key.upper())
             log(f"  {label}")
@@ -577,6 +648,8 @@ def main():
                 log(f"      {reason:<45} {n:>10,}")
     by_taxon = Counter(g["taxon"] for g in genes)
     log(f"\n  Gene: Mensch {by_taxon[HUMAN]:,}, Ratte {by_taxon[RAT]:,}, E. coli {by_taxon[ECOLI]:,}")
+    by_source = Counter(r[5] for r in orth_rows)
+    log(f"  Orthologe: OMA {by_source['OMA']:,}, NCBI {by_source['NCBI']:,}")
     log(f"  Fertig in {time.time() - t0:.0f}s.")
 
 

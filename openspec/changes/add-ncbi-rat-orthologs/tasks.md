@@ -25,13 +25,13 @@
 
 ## 4. Laden (`load.py`, D4, D5)
 
-- [ ] 4.1 gene_info der Ratte lesen, Symbole und Synonyme nach D5; verifiziert, wenn Entrez 24525 → `Kras`,
+- [x] 4.1 gene_info der Ratte lesen, Symbole und Synonyme nach D5; verifiziert, wenn Entrez 24525 → `Kras`,
       29261 → `Tyms` und weniger als 1 % der Ratten-Gene mit Entrez-ID ein ID-artiges Symbol haben
-- [ ] 4.2 NCBI-Orthologe mit `source = 'NCBI'` laden, OMA mit `source = 'OMA'`, Regel D4 (NCBI zuerst, OMA-Zeilen ohne
+- [x] 4.2 NCBI-Orthologe mit `source = 'NCBI'` laden, OMA mit `source = 'OMA'`, Regel D4 (NCBI zuerst, OMA-Zeilen ohne
       Ratten-Entrez überspringen, wenn NCBI das Gen kennt), Zähler im Ladebericht; Schalter `--no-ncbi`; verifiziert,
       wenn KRAS → Kras (NCBI) und CSK → Csk gefunden werden, kein menschliches Gen neben einem NCBI-Ortholog ein
       OMA-ID-Ratten-Ortholog hat und `--no-ncbi` wieder den heutigen Stand ergibt (1.681 SL-Gene mit Ratten-Ortholog)
-- [ ] 4.3 Wiederholungslauf; verifiziert, wenn alle Zeilenzahlen gleich bleiben
+- [x] 4.3 Wiederholungslauf; verifiziert, wenn alle Zeilenzahlen gleich bleiben
 
 ## 5. Views (D6)
 
