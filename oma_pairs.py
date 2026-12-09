@@ -148,11 +148,21 @@ def write_pairs(out_dir, g1, g2, entrez):
     print(f"    {path}: {pairs:,} pairs -> {rows:,} rows")
 
 
+def write_version(out_dir):
+    """OMA has no versioned pair download, so record which release the API served (e.g. All.May2026)."""
+    data, _ = get_json(f"{API}/version/")
+    path = os.path.join(out_dir, "OMA-VERSION.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"{data.get('oma_version', '?')}\n")
+    print(f"==> OMA release: {data.get('oma_version', '?')} ({path})")
+
+
 def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
     out_dir, base, others = sys.argv[1], sys.argv[2], sys.argv[3:]
     os.makedirs(out_dir, exist_ok=True)
+    write_version(out_dir)
     with tempfile.TemporaryDirectory() as tmp_dir:
         entrez = load_entrez_map([base] + others, tmp_dir)
     for other in others:
