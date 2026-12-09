@@ -53,6 +53,12 @@ sql sl_api.sql                         # Funktion get_sl_partners
 sql test_load.sql                      # optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
 ```
 
+Unit-Tests für `load.py` (ohne Datenbank und ohne Rohdaten, < 1 s):
+
+```bash
+.venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py'
+```
+
 - `load.py` löscht die alten Daten und lädt alles in **einer Transaktion** neu (bei einem Fehler bleibt der alte Stand).
 - Am Ende steht ein **Bericht**: geladene und übersprungene Zeilen je Quelldatei und Grund.
 - Orthologe kommen aus OMA und für die Ratte zusätzlich aus NCBI; die Herkunft steht in `ORTHOLOGY.source`.
@@ -69,7 +75,7 @@ Weitere Auswertungen: [`datenmodell/queries.sql`](datenmodell/queries.sql). Anna
 | Datei / Ordner | Inhalt |
 |---|---|
 | [`DOKUMENTATION.md`](DOKUMENTATION.md) | Projekt-Dokumentation: Datenquellen, Annahmen, Entscheidungen, Ergebnisse, Verantwortlichkeiten |
-| [`datenmodell/`](datenmodell/ERD.md) | Datenmodell für Oracle SQL: `ERD.md` (Erklärung + Mermaid), `ERD.puml` (PlantUML), Skripte [`ddl.sql`](datenmodell/ddl.sql), [`seed.sql`](datenmodell/seed.sql), [`test_constraints.sql`](datenmodell/test_constraints.sql), [`load.py`](datenmodell/load.py), [`views.sql`](datenmodell/views.sql), [`sl_api.sql`](datenmodell/sl_api.sql), [`test_load.sql`](datenmodell/test_load.sql), [`queries.sql`](datenmodell/queries.sql) |
+| [`datenmodell/`](datenmodell/ERD.md) | Datenmodell für Oracle SQL: `ERD.md` (Erklärung + Mermaid), `ERD.puml` (PlantUML), Skripte [`ddl.sql`](datenmodell/ddl.sql), [`seed.sql`](datenmodell/seed.sql), [`test_constraints.sql`](datenmodell/test_constraints.sql), [`load.py`](datenmodell/load.py), [`views.sql`](datenmodell/views.sql), [`sl_api.sql`](datenmodell/sl_api.sql), [`test_load.sql`](datenmodell/test_load.sql), [`test_load_unit.py`](datenmodell/test_load_unit.py), [`queries.sql`](datenmodell/queries.sql) |
 | [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zur Gen-Mapping-Tabelle |
 | [`TODO.md`](TODO.md) | was erledigt ist und was noch fehlt |
 | [`analysis/`](analysis/README.md) | Notebook, HTML-Bericht und Ergebnistabellen |

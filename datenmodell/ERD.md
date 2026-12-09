@@ -47,6 +47,7 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 | [`views.sql`](views.sql) | die 5 Views (siehe unten) |
 | [`sl_api.sql`](sl_api.sql) | Funktion `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle |
 | [`test_load.sql`](test_load.sql) | optional: prüft geladene Daten, Views und Funktion (`PASS`/`FAIL`) |
+| [`test_load_unit.py`](test_load_unit.py) | Python-Unit-Tests für `load.py` (Parser, Abgleich, Lese-Funktionen), ohne Datenbank |
 | [`queries.sql`](queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |
 
 Die Datenbank selbst läuft in Docker ([`docker-compose.yml`](../docker-compose.yml), siehe README).
