@@ -43,7 +43,7 @@
 
 - [x] 6.1 `test_load.sql`: neue Erwartungswerte (rund 1.850 SL-Gene mit Ratten-Ortholog, rund 2.100 abbildbare Paare,
       KRAS/CSK, Quellen von TYMS, keine doppelten Ratten-Gene); verifiziert, wenn die Ausgabe nur `PASS` enthält
-- [ ] 6.2 `queries.sql`: Abfrage zu Quellen und Widersprüchen (Orthologe pro Quelle, 78 Gene mit verschiedenen
+- [x] 6.2 `queries.sql`: Abfrage zu Quellen und Widersprüchen (Orthologe pro Quelle, 78 Gene mit verschiedenen
       Ratten-Entrez-IDs), Ergebnis-Kommentare von Nr. 1, 2 und 5 neu; verifiziert, wenn alle Abfragen fehlerfrei laufen
       und jede ein aktuelles Ergebnis hat
 - [ ] 6.3 `DOKUMENTATION.md` (Datenquellen, Entscheidung NCBI mit Begründung und Wegen A–F, Ergebnisse, Grenzen,
