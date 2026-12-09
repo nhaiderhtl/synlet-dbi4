@@ -36,8 +36,12 @@ Alle Rohdaten lädt [`install.sh`](install.sh); sie sind zu groß für Git (~1,1
 | OMA Pairwise Orthologs Mensch ↔ Ratte, Mensch ↔ *E. coli* | `All.May2026` (`OMA-Orthology/OMA-VERSION.txt`) | Ortholog-Paare | Entrez, OMA-ID, UniProt-Name |
 | SNAP `G-HumanEssential` | Download 02.12.2026 | 18.528 menschliche Gene: essentiell ja/nein | Entrez |
 | UniProt-Proteom *E. coli* K-12 MG1655 (UP000000625) | Download 02.12.2026 | ID-Brücke W3110 ↔ MG1655 | UniProt-Accession |
+| NCBI Orthologs `gene_orthologs`, gefiltert auf Mensch ↔ Ratte | Download 09.12.2026 (`NCBI-Orthology/NCBI-VERSION.txt`) | 16.912 Ortholog-Paare, alle 1:1 | Entrez ↔ Entrez |
+| NCBI `Rattus_norvegicus.gene_info` | Download 09.12.2026 | Symbole und Synonyme aller Ratten-Gene | Entrez |
 
-Die UniProt-Tabelle ist die einzige Quelle außerhalb der Angabe. Ohne sie lässt sich *E. coli* nicht abbilden (siehe 3).
+Zwei Ergänzungen liegen außerhalb der Angabe: Ohne die UniProt-Tabelle lässt sich *E. coli* nicht abbilden (siehe 3).
+Die NCBI-Dateien ergänzen OMA bei der Ratte (siehe 4 und „Ratten-Orthologe“). NCBI versioniert diese Dateien nicht,
+deshalb steht das Datum des Downloads in `NCBI-VERSION.txt`. `load.py --no-ncbi` lädt nur OMA, wie in der Angabe.
 
 ## 3. Annahmen
 
@@ -71,6 +75,24 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
 | Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](datenmodell/sl_api.sql) |
 | SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](install.sh) |
+| NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 573 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.118 | „Ratten-Orthologe: untersuchte Wege“ unten |
+| Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](datenmodell/views.sql) |
+| OMA-Zeilen mit Ratten-Gen ohne Entrez-ID überspringen, wenn NCBI das menschliche Gen kennt | sonst stünde dasselbe Ratten-Gen zweimal in GENE (einmal über die OMA-ID, einmal über Entrez) | `load.py` |
+
+### Ratten-Orthologe: untersuchte Wege
+
+Mit OMA allein fehlten die Ratten-Orthologe der wichtigsten Gene: **KRAS** (774 Paare) hat in OMA keines, und bei
+**CSK** (685) und **FBXW7** (122) ist die Haupt-Isoform des menschlichen Proteins in OMA keiner Entrez-ID zugeordnet.
+Untersucht haben wir:
+
+| Weg | Ergebnis | Entscheidung |
+|---|---|---|
+| A: OMA-Isoformen über die OMA-API reparieren | rettet CSK, FBXW7 & Co., aber nicht KRAS; ~1.550 API-Aufrufe | nicht umgesetzt (Ausweichlösung, falls nur OMA erlaubt ist) |
+| **B: NCBI Orthologs** (Entrez ↔ Entrez) | 573 → 2.075 abbildbare Paare, auch KRAS und CSK; bei 12.785 Genen gleich wie OMA, 78 Widersprüche | **umgesetzt**, zusammen mit OMA (2.118 Paare) |
+| **C: NCBI `gene_info` der Ratte** | lesbare Symbole für alle Ratten-Gene mit Entrez-ID | **umgesetzt** |
+| D: HCOP (HGNC) | Download-Pfad antwortet nicht mehr | verworfen |
+| E: UniProt-ID-Zuordnung der OMA-IDs | nur 1 von 6 Test-IDs zugeordnet | verworfen |
+| F: Ensembl Compara | bräuchte zusätzlich Ensembl → Entrez, kein Vorteil gegenüber B | verworfen |
 
 ## 5. Ergebnisse
 
@@ -78,16 +100,17 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
-| Gene | 21.434 | 16.326 | 3.913 |
+| Gene | 21.519 | 18.240 | 3.913 |
 | Interaktionen | 2.605 | 0 | 95.069 |
 | SL-Paare | 2.554 | 0 | 25.187 |
-| Gene mit menschlichem Ortholog | – | 16.326 | 463 |
+| Gene mit menschlichem Ortholog | – | 18.240 | 463 |
 
 **Was mappt wirklich auf den Menschen?**
 
-- **Ratte:** 1.681 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog. Trotzdem sind nur **766 Paare** mit
-  eindeutigen (1:1) Orthologen im Tiermodell testbar, weil die Köder-Gene der großen Screens **KRAS** und **CSK**
-  (zusammen 1.459 Paare) in unseren OMA-Daten kein Ratten-Ortholog haben.
+- **Ratte:** 1.857 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.681). **2.380 der
+  2.554 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 766), darunter die
+  Paare der Köder-Gene **KRAS** (714) und **CSK** (646). Wo OMA und NCBI beide ein Ortholog nennen, stimmen sie fast
+  immer überein; bei 78 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`queries.sql` Nr. 2b, 2c).
 - ***E. coli* → Mensch:** **1.434 menschliche Genpaare** sind über Orthologe von einem *E. coli*-SL-Paar gestützt; keines
   davon ist beim Menschen als SL bekannt. Das sind **neue Hypothesen**, 1.144 davon mit zwei nicht essentiellen Genen.
   Viele entstehen über Genfamilien des Stoffwechsels (z.B. Enoyl-CoA-Hydratasen AUH, ECHDC2, ECH1).
@@ -102,10 +125,14 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 ### Grenzen
 
 - **OMA-Isoformen:** OMA bildet Orthologe zwischen Haupt-Isoformen ab. Bei manchen menschlichen Genen ist die
-  Haupt-Isoform keiner Entrez-ID zugeordnet (3.618 Zeilen der Ratten-Datei, z.B. CSK ↔ CSK_RAT); diese Orthologe fehlen.
-  Bei KRAS fehlt das Ratten-Ortholog in OMA selbst.
-- **Ratten-Symbole:** Die BioGRID-Rattendatei kennt nur 3.639 Gene; für die übrigen steht als Symbol die OMA-ID,
-  UniProt- oder Ensembl-ID.
+  Haupt-Isoform keiner Entrez-ID zugeordnet (3.618 Zeilen der Ratten-Datei, z.B. CSK ↔ CSK_RAT). Bei der Ratte
+  gleichen die NCBI-Orthologe das aus; bei *E. coli* fehlen diese Orthologe weiterhin (91 Zeilen), weil NCBI keine
+  Bakterien enthält.
+- **Zwei Quellen für die Ratte:** NCBI ist nicht in der Angabe genannt (offene Frage, siehe 8). NCBI-Dateien ändern sich
+  täglich; reproduzierbar ist der Stand nur über das Download-Datum.
+- **Symbole:** Ratten-Gene ohne Entrez-ID (nur aus OMA, 191 Gene) tragen die OMA-Kennung als Symbol. 166 menschliche
+  Gene, die nur NCBI nennt und die weder in BioGRID noch in der Essentialitätsliste stehen, tragen ihre Entrez-ID als
+  Symbol; keines davon kommt in einem SL-Paar vor.
 - **BioGRID ist unvollständig** (siehe Plausibilität) und beim Menschen fast nur aus Krebszelllinien.
 
 ## 6. Bedienung
@@ -115,10 +142,11 @@ Siehe [`README.md`](README.md), Abschnitt „Loslegen“. Kurzfassung:
 ```
 ./install.sh                                   # Rohdaten
 ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> test_load.sql (nur PASS)
+                                              (load.py --no-ncbi: Orthologe nur aus OMA)
 SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
 ```
 
-Tests: `test_constraints.sql` (28 Prüfungen) und `test_load.sql` (31 Prüfungen) geben nur `PASS` aus.
+Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (40 Prüfungen) geben nur `PASS` aus.
 
 ## 7. Verantwortlichkeiten
 
@@ -134,6 +162,8 @@ Tests: `test_constraints.sql` (28 Prüfungen) und `test_load.sql` (31 Prüfungen
 ## 8. Offene Fragen an die Auftraggeberin
 
 - Sollen die Rohdaten (~1,1 GB) ins Abgabe-ZIP, oder genügt `install.sh`?
+- Dürfen wir **NCBI Orthologs** als zweite Ortholog-Quelle neben OMA verwenden? Mit OMA allein lassen sich nur 573
+  der 2.216 menschlichen SL-Paare auf die Ratte abbilden (KRAS fehlt ganz). Falls nein: `load.py --no-ncbi`.
 - Die Ratte hat in BioGRID keine genetischen Interaktionen: Ist es in Ordnung, dass sie nur als Ziel der Übertragung
   dient, oder sollen wir eine weitere Spezies (z.B. Hefe mit vielen SL-Daten) aufnehmen?
 - Ist die Grenze Score ≤ −20 für *E. coli* als „SL“ sinnvoll?

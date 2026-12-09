@@ -46,7 +46,7 @@
 - [x] 6.2 `queries.sql`: Abfrage zu Quellen und Widersprüchen (Orthologe pro Quelle, 78 Gene mit verschiedenen
       Ratten-Entrez-IDs), Ergebnis-Kommentare von Nr. 1, 2 und 5 neu; verifiziert, wenn alle Abfragen fehlerfrei laufen
       und jede ein aktuelles Ergebnis hat
-- [ ] 6.3 `DOKUMENTATION.md` (Datenquellen, Entscheidung NCBI mit Begründung und Wegen A–F, Ergebnisse, Grenzen,
+- [x] 6.3 `DOKUMENTATION.md` (Datenquellen, Entscheidung NCBI mit Begründung und Wegen A–F, Ergebnisse, Grenzen,
       offene Frage „ist NCBI als Ergänzung erlaubt?“), `TODO.md` (Isoformen-/Symbol-Punkte erledigt bzw. auf Weg A
       verweisen); verifiziert, wenn alle Links auf existierende Dateien zeigen
 

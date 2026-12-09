@@ -14,6 +14,7 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] Insight-Abfragen: `datenmodell/queries.sql`
 - [ ] Projekt-Dokumentation `DOKUMENTATION.md`: Verantwortlichkeiten vom Team bestätigen lassen
 - [ ] Bei der Auftraggeberin klären: Rohdaten ins Abgabe-ZIP? Ratte ohne genetische Interaktionen in Ordnung?
+      NCBI Orthologs als zweite Quelle neben OMA erlaubt?
 
 ## Daten (Schritt 0)
 
@@ -22,6 +23,7 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] Orthologie: OMA-Paare Mensch ↔ Ratte und Mensch ↔ *E. coli* MG1655 (`oma_pairs.py`)
 - [x] Essentialität Mensch: `G-HumanEssential.tsv`
 - [x] ID-Brücke *E. coli* W3110 ↔ MG1655 über UniProt (`ID-Mapping/UniProt-ECOLI-MG1655.tsv`)
+- [x] Zweite Orthologie-Quelle Ratte: NCBI Orthologs + NCBI gene_info (`NCBI-Orthology/`, Download-Datum in `NCBI-VERSION.txt`)
 
 ## Analyse
 
@@ -31,9 +33,11 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] ~~Schritt 4/5: `gen_mapping.csv`, `paar_mapping.csv`~~ ersetzt durch die Views und `queries.sql` (Nr. 2–5)
 - [x] Schritt 6: Kategorien (`queries.sql` Nr. 3 neue Hypothese, Nr. 4 konserviert/E. coli-Status, Nr. 5 Ratte
       testbar), bekannte Paare (Nr. 7)
-- [ ] OMA: menschliche Haupt-Isoformen ohne Entrez-ID (3.618 Zeilen, z.B. CSK ↔ CSK_RAT) über die Isoformen-Zuordnung
-      von OMA retten
-- [ ] Ratten-Symbole: viele sind nur UniProt-/Ensembl-IDs (BioGRID-Rattendatei kennt nur 3.639 Gene)
+- [x] Ratten-Orthologe, die OMA verliert (CSK, FBXW7) oder nicht hat (KRAS): über NCBI Orthologs ergänzt
+      (573 → 2.118 abbildbare SL-Paare, `openspec/changes/add-ncbi-rat-orthologs/`)
+- [x] Ratten-Symbole aus NCBI gene_info (Kras statt Q66MH4)
+- [ ] (nur falls NCBI nicht erlaubt ist) OMA-Isoformen über die OMA-API retten (Weg A in
+      `openspec/changes/add-ncbi-rat-orthologs/design.md`); würde auch 91 *E. coli*-Zeilen retten
 - [ ] (optional) Abschnitt 7/8 des Notebooks auf die Datenbank umstellen, HTML-Bericht neu erzeugen
 
 ## Optional

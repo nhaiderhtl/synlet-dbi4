@@ -1,7 +1,7 @@
 # synlet-dbi4: Synthetische Letalität bei Mensch, Ratte und *E. coli*
 
 Welche Genpaare sind synthetisch letal (SL), wie lassen sie sich über Orthologe zwischen Mensch, Ratte und *E. coli* K-12
-abbilden, und welche kommen als Angriffspunkt gegen Krebs in Frage? Datenbasis: BioGRID, OMA, Essentialitätsdaten.
+abbilden, und welche kommen als Angriffspunkt gegen Krebs in Frage? Datenbasis: BioGRID, OMA (+ NCBI Orthologs für die Ratte), Essentialitätsdaten.
 
 **Ziel:** ein Oracle-Datenmodell für beliebige Spezies und eine Abfrage *mutiertes menschliches Gen → Liste möglicher
 SL-Partner mit Wahrscheinlichkeit*.
@@ -9,7 +9,7 @@ SL-Partner mit Wahrscheinlichkeit*.
 ## Loslegen
 
 ```bash
-./install.sh                                        # Daten laden (~400 MB, wird nicht committet)
+./install.sh                                        # Daten laden (~530 MB, wird nicht committet)
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
@@ -35,7 +35,7 @@ dort Pfade mit `/datenmodell/...`):
 @datenmodell/test_constraints.sql  -- optional: prüft die Constraints, muss nur PASS ausgeben
 ```
 ```bash
-.venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~15 s, wiederholbar)
+.venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~15 s, wiederholbar; --no-ncbi = Orthologe nur aus OMA)
 ```
 ```sql
 @datenmodell/views.sql             -- die 5 Views
