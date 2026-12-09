@@ -9,10 +9,13 @@ beim Menschen **und** in den anderen Spezies SL ist, ist wahrscheinlicher richti
 vorkommt.
 
 ```sql
+SELECT * FROM TABLE(get_sl_partners('H13'));     -- Funktion aus sl_api.sql
+
+-- gleichwertig direkt auf der View:
 SELECT target_symbol, probability, n_support_species, support_species, target_essential
 FROM   v_sl_target
-WHERE  query_gene_id = (SELECT gene_id FROM v_gene_lookup WHERE name = 'H13' AND ncbi_taxon_id = 9606)
-ORDER  BY probability DESC;
+WHERE  query_gene_id IN (SELECT gene_id FROM v_gene_lookup WHERE name_upper = 'H13' AND ncbi_taxon_id = 9606)
+ORDER  BY probability DESC, n_publications DESC, n_mappings DESC;
 ```
 
 ## Designprinzipien
@@ -40,7 +43,11 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 | [`ddl.sql`](ddl.sql) | löscht die 7 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
 | [`seed.sql`](seed.sql) | Referenzdaten: Mensch, Ratte, *E. coli* K-12; MI:2370 (SL), MI:2369 (synthetic growth defect) und MI:2373 (negativ genetisch, `score_max = −20`) |
 | [`test_constraints.sql`](test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
-| [`../load_data.py`](../load_data.py) | lädt danach alle Rohdaten aus `install.sh` in die leeren Tabellen (Anleitung: [`README.md`](../README.md#daten-laden)) |
+| [`load.py`](load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
+| [`views.sql`](views.sql) | die 5 Views (siehe unten) |
+| [`sl_api.sql`](sl_api.sql) | Funktion `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle |
+| [`test_load.sql`](test_load.sql) | optional: prüft geladene Daten, Views und Funktion (`PASS`/`FAIL`) |
+| [`queries.sql`](queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |
 
 Die Datenbank selbst läuft in Docker ([`docker-compose.yml`](../docker-compose.yml), siehe README).
 
@@ -109,7 +116,7 @@ erDiagram
         NUMBER species_id_1 FK "CHECK species_id_1 kleiner species_id_2"
         NUMBER gene_id_2 FK
         NUMBER species_id_2 FK
-        VARCHAR2 ortholog_type "1:1, 1:n, m:1, m:n oder NULL"
+        VARCHAR2 source "OMA oder NCBI, UK(gene_id_1, gene_id_2, source)"
     }
 ```
 
@@ -123,7 +130,7 @@ erDiagram
 | `INTERACTION_TYPE` | eine Interaktionsart (PSI-MI) | `counts_as_sl`: Zählt diese Art als SL? `score_max`: nur bis zu diesem Score |
 | `PUBLICATION` | eine Veröffentlichung | wird von vielen Interaktionen geteilt |
 | `INTERACTION` | eine Messung zwischen zwei Genen derselben Spezies | ein Paar kann mehrere Messungen haben |
-| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies | Grundlage für das Mapping auf den Menschen; `ortholog_type` aus OMA (`1:1` am verlässlichsten) |
+| `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies laut einer Quelle | Grundlage für das Mapping auf den Menschen; `source` = OMA oder NCBI |
 
 ### Constraints
 
@@ -132,7 +139,8 @@ erDiagram
   garantiert aus derselben Spezies, bei Orthologen werden die Spezies korrekt mitgeführt.
 - `INTERACTION`: `CHECK (gene_a_id < gene_b_id)` macht Paare ungerichtet (A–B = B–A).
 - `ORTHOLOGY`: `CHECK (species_id_1 < species_id_2)` heißt immer zwei **verschiedene** Spezies, nur in einer Richtung
-  gespeichert. `UNIQUE (gene_id_1, gene_id_2)` verhindert Duplikate.
+  gespeichert. `UNIQUE (gene_id_1, gene_id_2, source)` verhindert Duplikate innerhalb einer Quelle; steht ein Paar in
+  OMA und NCBI, gibt es zwei Zeilen, und `v_orthology` fasst sie zusammen (`sources = 'NCBI, OMA'`).
 - Beim Laden der *E. coli*-Daten (Stamm W3110) läuft der Abgleich mit OMA (Stamm MG1655) über die UniProt-ID. In der
   Datenbank ist *E. coli* K-12 deshalb eine einzige Spezies.
 
@@ -140,11 +148,11 @@ erDiagram
 
 | View | Liefert |
 |---|---|
-| `v_gene_lookup` | `(gene_id, ncbi_taxon_id, name)`: Symbol und alle Aliase, für die Suche nach `H13` |
-| `v_orthology` | Orthologe in **beiden Richtungen** (`gene_id`, `ortholog_gene_id`, beide Spezies) |
+| `v_gene_lookup` | `(gene_id, ncbi_taxon_id, name, name_upper)`: Symbol und alle Aliase, für die Suche nach `H13` (ohne Groß-/Kleinschreibung über `name_upper`) |
+| `v_orthology` | Orthologe in **beiden Richtungen** (`gene_id`, `ortholog_gene_id`, beide Spezies), ein Paar einmal, auch wenn mehrere Quellen es nennen (`sources`); `n_orthologs` = Anzahl verschiedener Orthologe in der Zielspezies (1 = eindeutig) |
 | `v_sl_pair` | die SL-Paare jeder Spezies: Interaktionen mit `counts_as_sl = 'Y'` und (`score_max IS NULL` oder `score <= score_max`), ohne Duplikate |
 | `v_sl_support` | welche Spezies welches **menschliche** Paar stützt (eine Zeile pro Paar und Spezies) |
-| `v_sl_target` | pro mutiertem Gen die SL-Partner mit `probability`, `n_support_species`, `support_species`, `n_mappings`, `target_essential` |
+| `v_sl_target` | pro mutiertem Gen die SL-Partner mit `probability`, `n_support_species`, `support_species`, `n_mappings`, `target_essential`; zum Sortieren zusätzlich `n_publications` und `min_score` |
 
 ## Wie die Wahrscheinlichkeit entsteht
 
@@ -190,7 +198,7 @@ Spezies zustande.
 |---|---|---|
 | Spezies | beliebig viele | Mensch 9606, Ratte 10116, *E. coli* K-12 83333 |
 | Interaktionen | alle Arten | Mensch: SL (MI:2370) und synthetic growth defect (MI:2369); *E. coli*: negativ genetisch (MI:2373, `score_max = −20`). Die Ratte hat keine SL-Daten |
-| Orthologie | jedes Spezies-Paar | **alle** OMA-Paare Mensch ↔ Ratte und Mensch ↔ *E. coli*, mit Ortholog-Typ. OMA-Proteine ohne Entrez-ID werden über UniProt/RefSeq einem Gen zugeordnet oder als Gen mit der OMA-ID als Schlüssel angelegt |
+| Orthologie | jedes Spezies-Paar, mehrere Quellen | OMA Mensch ↔ Ratte, Mensch ↔ *E. coli*; NCBI Orthologs Mensch ↔ Ratte (ergänzt OMA, das z.B. KRAS nicht abbildet) |
 | Essentialität | pro Gen | Mensch (`G-HumanEssential`) |
 
 ## Bewusst weggelassen (später nachrüstbar, ohne Bestehendes umzubauen)
@@ -204,11 +212,15 @@ Spezies zustande.
 
 - **Die Ratte hat in BioGRID keine SL-Daten.** Mit den geladenen Daten erreicht ein Paar deshalb höchstens 2 von 3
   Spezies (0.67). Die Ratte zählt automatisch mit, sobald SL-Daten für sie geladen werden.
+- **Tatsächlich erreicht kein Paar 2 Spezies** (`queries.sql` Nr. 4): Nur 2 menschliche SL-Paare haben auf beiden
+  Seiten ein *E. coli*-Ortholog, und keines wurde in *E. coli* gemessen. Jeder Treffer hat deshalb `probability = 0.33`;
+  sortiert wird zusätzlich nach `n_publications`, `n_mappings` und `min_score`.
 - **Nenner:** Er umfasst bewusst alle Spezies in `SPECIES`. Alternativ könnte man nur Spezies zählen, in denen beide
   Gene ein Ortholog haben (also in denen das Paar überhaupt vorkommen *kann*). Dann wären Paare mit nur menschlichen
   Genen nicht benachteiligt.
 - `score_max` gilt pro Interaktionsart für **alle** Spezies. Die Score-Skalen der *E. coli*-Studien unterscheiden sich
   aber (Babu bis −20 gedeckelt, Gagarinova zwischen −1 und 0). Mit −20 zählen praktisch nur die Babu-Studien.
-  Weil die Grenze auch für den Menschen gilt, zählen dort **2 negative genetische Interaktionen** aus Han K (2017)
-  mit Score −24,6 und −24,3 (BioGRID 2538532, 2538533) als SL, obwohl deren CRISPR-Skala eine andere ist. Die übrigen
-  9.418 menschlichen MI:2373-Zeilen liegen über −20 oder haben keinen Score. Abhilfe wäre `score_max` pro Spezies.
+  Die Grenze gilt auch für den Menschen: Würde `load.py` dort MI:2373 laden (tut es nicht, nur MI:2370 und MI:2369),
+  zählten **2 negative genetische Interaktionen** aus Han K (2017) mit Score −24,6 und −24,3 (BioGRID 2538532, 2538533)
+  als SL, obwohl deren CRISPR-Skala eine andere ist. Die übrigen 9.418 menschlichen MI:2373-Zeilen liegen über −20 oder
+  haben keinen Score. Abhilfe wäre `score_max` pro Spezies.

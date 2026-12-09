@@ -95,13 +95,13 @@ package "Abbildung" {
     * species_id_1 : NUMBER <<FK>>
     * gene_id_2 : NUMBER <<FK>>
     * species_id_2 : NUMBER <<FK>>
-    ortholog_type : VARCHAR2(3)
+    * source : VARCHAR2(10)
     ..
     FK (gene_id_1, species_id_1) -> GENE
     FK (gene_id_2, species_id_2) -> GENE
     CHECK species_id_1 < species_id_2
-    CHECK ortholog_type IN ('1:1', '1:n', 'm:1', 'm:n')
-    UK (gene_id_1, gene_id_2)
+    CHECK source IN ('OMA', 'NCBI')
+    UK (gene_id_1, gene_id_2, source)
   }
 }
 

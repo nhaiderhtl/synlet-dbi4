@@ -80,12 +80,7 @@ SL zählt. `score_max` ist optional.
 
 ### Requirement: Orthologe zwischen verschiedenen Spezies
 Ein Ortholog-Paar MUST zwei existierende Gene aus zwei verschiedenen Spezies verbinden und MUST nur in einer Richtung
-gespeichert werden (`species_id_1 < species_id_2`). Dasselbe Genpaar MUST höchstens einmal vorkommen. Der
-Ortholog-Typ MUST leer oder einer von `1:1`, `1:n`, `m:1`, `m:n` sein (aus Sicht von Gen 1 zu Gen 2).
-
-#### Scenario: Ungültiger Ortholog-Typ
-- **WHEN** ein Ortholog-Paar mit `ortholog_type = '2:2'` eingefügt wird
-- **THEN** weist die Datenbank die Zeile ab
+gespeichert werden (`species_id_1 < species_id_2`). Dasselbe Genpaar MUST höchstens einmal vorkommen.
 
 #### Scenario: Gleiche Spezies
 - **WHEN** ein Ortholog-Paar mit zwei menschlichen Genen eingefügt wird

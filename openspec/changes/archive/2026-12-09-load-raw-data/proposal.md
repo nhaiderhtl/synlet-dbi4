@@ -1,5 +1,10 @@
 # Proposal
 
+> **Beim Merge mit `feature/load-data-and-views` ersetzt (09.12.2026):** Als Lade-Skript gilt `datenmodell/load.py`
+> (Change `load-data-and-views`, Spec `sl-data-loading`); `load_data.py` und die Spalte `ORTHOLOGY.ortholog_type` wurden
+> entfernt. Übernommen wurden `docker-compose.yml`, `.env.example` und der feste Ordnername `BIOGRID-SYSTEM-5.0.263.tab3`;
+> die Spec `sl-database-environment` steht unter `openspec/specs/`. Archiviert ohne Spec-Sync.
+
 ## Why
 
 Das Schema (`datenmodell/ddl.sql`, `seed.sql`) steht, ist aber leer. Die Rohdaten aus `install.sh` (BioGRID, OMA,

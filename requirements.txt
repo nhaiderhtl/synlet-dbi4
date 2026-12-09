@@ -5,5 +5,5 @@ nbformat
 nbconvert
 ipykernel
 
-# Lade-Skript load_data.py (Thin-Modus, kein Oracle-Client nötig)
+# Datenbank: Lade-Skript datenmodell/load.py (Thin-Modus, kein Oracle-Client nötig)
 oracledb>=2.0
