@@ -197,7 +197,7 @@ Spezies zustande.
 | | Modell erlaubt | Geladen |
 |---|---|---|
 | Spezies | beliebig viele | Mensch 9606, Ratte 10116, *E. coli* K-12 83333 |
-| Interaktionen | alle Arten | Mensch: SL (MI:2370) und synthetic growth defect (MI:2369); *E. coli*: negativ genetisch (MI:2373, `score_max = −20`). Die Ratte hat keine SL-Daten |
+| Interaktionen | alle Arten | jede BioGRID-Zeile, deren Art in `INTERACTION_TYPE` steht (heute MI:2370, MI:2369, MI:2373 mit `score_max = −20`), bei allen Spezies. Die Ratte hat keine Zeilen dieser Arten |
 | Orthologie | jedes Spezies-Paar, mehrere Quellen | OMA Mensch ↔ Ratte, Mensch ↔ *E. coli*; NCBI Orthologs Mensch ↔ Ratte (ergänzt OMA, das z.B. KRAS nicht abbildet) |
 | Essentialität | pro Gen | Mensch (`G-HumanEssential`) |
 
@@ -220,7 +220,8 @@ Spezies zustande.
   Genen nicht benachteiligt.
 - `score_max` gilt pro Interaktionsart für **alle** Spezies. Die Score-Skalen der *E. coli*-Studien unterscheiden sich
   aber (Babu bis −20 gedeckelt, Gagarinova zwischen −1 und 0). Mit −20 zählen praktisch nur die Babu-Studien.
-  Die Grenze gilt auch für den Menschen: Würde `load.py` dort MI:2373 laden (tut es nicht, nur MI:2370 und MI:2369),
-  zählten **2 negative genetische Interaktionen** aus Han K (2017) mit Score −24,6 und −24,3 (BioGRID 2538532, 2538533)
-  als SL, obwohl deren CRISPR-Skala eine andere ist. Die übrigen 9.418 menschlichen MI:2373-Zeilen liegen über −20 oder
-  haben keinen Score. Abhilfe wäre `score_max` pro Spezies.
+  Die Grenze gilt auch für den Menschen: `load.py` lädt dort MI:2373, weil der Seed die Art enthält. Deshalb zählen
+  **2 negative genetische Interaktionen** aus Han K (2017) mit Score −24,6 und −24,3 (B4GALT1–B4GALT3,
+  SLC39A9–TRAPPC13) als SL, obwohl deren CRISPR-Skala eine andere ist. Die übrigen 9.418 menschlichen MI:2373-Zeilen
+  liegen über −20 oder haben keinen Score; sie zählen nicht, stehen aber als Belege in INTERACTION. Abhilfe wäre
+  `score_max` pro Spezies.

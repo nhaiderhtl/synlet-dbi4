@@ -48,9 +48,10 @@ deshalb steht das Datum des Downloads in `NCBI-VERSION.txt`. `load.py --no-ncbi`
 Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahmen“) und
 [`datenmodell/ERD.md`](datenmodell/ERD.md) („Offene Punkte“).
 
-- **Was zählt als SL:** beim Menschen *Synthetic Lethality* (MI:2370) und *Synthetic Growth Defect* (MI:2369); bei
-  *E. coli* gibt es keine SL-Einträge, daher zählt eine **negative genetische Interaktion (MI:2373) mit Score ≤ −20**.
-  Die Grenze ist eine Annahme (die Score-Skalen der Studien unterscheiden sich; praktisch zählt nur die Babu-Studie).
+- **Was zählt als SL:** *Synthetic Lethality* (MI:2370), *Synthetic Growth Defect* (MI:2369) und eine **negative
+  genetische Interaktion (MI:2373) mit Score ≤ −20**, bei jeder Spezies (so steht es im Seed). *E. coli* hat nur
+  MI:2373. Die Grenze ist eine Annahme (die Score-Skalen der Studien unterscheiden sich; praktisch zählt bei *E. coli*
+  nur die Babu-Studie, beim Menschen 2 Paare aus Han K 2017, deren CRISPR-Skala eine andere ist).
 - **Die Ratte hat keine genetischen Interaktionen in BioGRID** (nur physische). Sie liefert keine SL-Belege, sondern
   zeigt nur, welche Paare sich im Tiermodell testen ließen.
 - ***E. coli*:** Genetische Interaktionen gibt es nur im Stamm **W3110**, OMA kennt nur **MG1655** (W3110 fehlt in OMA).
@@ -71,7 +72,8 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Wahrscheinlichkeit = stützende Spezies / alle Spezies, keine Gewichte | einfach und erklärbar | ERD.md, „Wie die Wahrscheinlichkeit entsteht“ |
 | Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](datenmodell/ddl.sql), [`test_constraints.sql`](datenmodell/test_constraints.sql) |
 | Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](datenmodell/load.py) |
-| Bei *E. coli* alle negativ-genetischen Messungen laden, nicht nur SL | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `queries.sql` Nr. 4b |
+| Welche Interaktionsarten geladen werden, bestimmt allein `INTERACTION_TYPE` (Seed), für alle Spezies | eine neue Art braucht nur ein `INSERT`, kein Ändern von `load.py`; jede Spezies wird gleich behandelt | `load.py`, `interaction_collector` |
+| Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `queries.sql` Nr. 4b |
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
 | Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](datenmodell/sl_api.sql) |
 | SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](install.sh) |
@@ -103,14 +105,14 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
 | Gene | 21.519 | 18.270 | 3.915 |
-| Interaktionen | 2.605 | 0 | 95.069 |
-| SL-Paare | 2.554 | 0 | 25.187 |
+| Interaktionen | 12.025 | 0 | 95.069 |
+| SL-Paare | 2.556 | 0 | 25.187 |
 | Gene mit menschlichem Ortholog | – | 18.270 | 485 |
 
 **Was mappt wirklich auf den Menschen?**
 
-- **Ratte:** 1.858 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.770). **2.381 der
-  2.554 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 810), darunter die
+- **Ratte:** 1.858 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.770). **2.383 der
+  2.556 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 812), darunter die
   Paare der Köder-Gene **KRAS** (714) und **CSK** (646). Wo OMA und NCBI beide ein Ortholog nennen, stimmen sie fast
   immer überein; bei 83 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`queries.sql` Nr. 2b, 2c).
 - ***E. coli* → Mensch:** **1.580 menschliche Genpaare** sind über Orthologe von einem *E. coli*-SL-Paar gestützt; keines
@@ -131,6 +133,10 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
   sie über die UniProt-/RefSeq-ID zu, die BioGRID beim Gen führt (1.086 bzw. 54 Zeilen). Übrig bleiben 2.532 bzw. 37
   Zeilen, z.B. CSK ↔ CSK_RAT (Isoform B4DMZ0 steht nicht in BioGRID). Bei der Ratte gleichen die NCBI-Orthologe das
   aus; bei *E. coli* fehlen diese 37 weiterhin, weil NCBI keine Bakterien enthält.
+- **`score_max` gilt pro Art, nicht pro Spezies:** Die Grenze −20 stammt aus den *E. coli*-Studien. Beim Menschen
+  zählen damit B4GALT1–B4GALT3 und SLC39A9–TRAPPC13 (Han K 2017, Score −24,6 / −24,3) als SL, obwohl deren Skala eine
+  andere ist; die übrigen ~9.400 menschlichen MI:2373-Messungen zählen nicht. Abhilfe wäre `score_max` pro Spezies
+  (siehe ERD.md, „Offene Punkte“).
 - **Zwei Quellen für die Ratte:** NCBI ist nicht in der Angabe genannt (offene Frage, siehe 8). NCBI-Dateien ändern sich
   täglich; reproduzierbar ist der Stand nur über das Download-Datum.
 - **Symbole:** Ratten-Gene ohne Entrez-ID (nur aus OMA, 196 Gene) tragen die OMA-Kennung als Symbol. 166 menschliche

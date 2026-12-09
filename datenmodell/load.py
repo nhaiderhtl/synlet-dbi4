@@ -10,7 +10,8 @@ openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md für die NC
   2. alle Dateien lesen und im Speicher abgleichen (Gene über Entrez bzw. UniProt, nie über Namen)
   3. in EINER Transaktion: alte Daten löschen (DELETE), alles neu einfügen, COMMIT; bei Fehler ROLLBACK
   4. Identity-Spalten hinter die vergebenen IDs setzen
-SPECIES und INTERACTION_TYPE (seed.sql) werden nur gelesen, nie verändert.
+SPECIES und INTERACTION_TYPE (seed.sql) werden nur gelesen, nie verändert. Welche Interaktionsarten geladen werden,
+bestimmt INTERACTION_TYPE: aus allen BioGRID-Dateien jede Zeile mit einer dort eingetragenen PSI-MI-Art.
 
 Verbindung über Umgebungsvariablen ORACLE_DSN, APP_USER, APP_USER_PASSWORD (dieselben wie docker-compose.yml)
 (oder eine Datei .env im Projektordner, Vorlage: .env.example).
@@ -20,6 +21,7 @@ Aufruf:  .venv/bin/python datenmodell/load.py              (Orthologe aus OMA + 
 """
 
 import csv
+import math
 import os
 import re
 import sys
@@ -42,7 +44,9 @@ FILES = {
 }
 
 HUMAN, RAT, ECOLI = 9606, 10116, 83333          # NCBI-Taxonomie wie in seed.sql
-ECOLI_W3110_TAXID = "316407"                     # BioGRID-Stamm, wird auf 83333 abgebildet
+# BioGRID-Taxon -> unsere Spezies; die E. coli-Stämme W3110 (BioGRID) und MG1655 (OMA) sind eine Spezies 83333
+TAXON_OF = {str(HUMAN): HUMAN, str(RAT): RAT, str(ECOLI): ECOLI, "316407": ECOLI, "511145": ECOLI}
+SL_FILE_TYPE = "MI:2370"                         # die SL-Datei enthält nur "Synthetic Lethality"
 
 # Zelllinien in der Spalte "Qualifications" der SL-Datei (gleiche Liste wie im Notebook, Abschnitt 4.3)
 CELL_LINES = [
@@ -113,6 +117,15 @@ def parse_pubmed(text):
 def parse_score(text):
     m = re.search(r"score:(-?\d+(?:\.\d+)?(?:[eE]-?\d+)?)", text or "")
     return float(m.group(1)) if m else None
+
+
+def parse_number(text):
+    """TAB-3.0-Spalte 'Score': '-3.5' -> -3.5, '-' oder leer -> None."""
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
 
 
 def throughput(text):
@@ -265,30 +278,53 @@ def read_essential(path):
 # 2. Interaktionen
 # ---------------------------------------------------------------------------------------------------------------------
 
-def read_sl_file(path, genes, pubs, interactions):
-    """BioGRID SL-Datei (TAB 3.0): nur Paare Mensch-Mensch, Art MI:2370."""
+def species_of(taxon_id):
+    """NCBI-Taxon aus BioGRID ('9606', '316407', ...) -> unsere Spezies (HUMAN, RAT, ECOLI) oder None."""
+    return TAXON_OF.get(taxon_id.strip())
+
+
+def read_sl_file(path, genes, pubs, interactions, types):
+    """
+    BioGRID SL-Datei (TAB 3.0): alle Zeilen, deren beide Gene zur selben unserer Spezies gehören, als MI:2370
+    (die Datei enthält nur diese Art). Steht MI:2370 nicht in INTERACTION_TYPE, wird nichts geladen.
+    Gene: Entrez-ID, bei E. coli die erste Swiss-Prot-Accession.
+    """
     s = stats["sl"]
+    if SL_FILE_TYPE not in types:
+        s[f"{SL_FILE_TYPE} nicht in INTERACTION_TYPE, Datei übersprungen"] += 1
+        return
     with open(path, newline="", encoding="utf-8") as f:
         r = csv.reader(f, delimiter="\t")
         next(r)
         for row in r:
-            if row[15] != str(HUMAN) or row[16] != str(HUMAN):
+            taxon = species_of(row[15])
+            if taxon is None or taxon != species_of(row[16]):
                 s["andere Spezies"] += 1
                 continue
-            ea, eb = row[1].strip(), row[2].strip()
-            if not ea.isdigit() or not eb.isdigit():
-                s["ohne Entrez-ID"] += 1
+            if taxon == ECOLI:
+                ka = next((v for v in row[23].split("|") if v and v != "-"), None)
+                kb = next((v for v in row[26].split("|") if v and v != "-"), None)
+            else:
+                ka, kb = row[1].strip(), row[2].strip()
+                ka, kb = (ka if ka.isdigit() else None), (kb if kb.isdigit() else None)
+            if not ka or not kb:
+                s["ohne Entrez-ID bzw. Accession"] += 1
                 continue
-            if ea == eb:
+            if ka == kb:
                 s["Gen mit sich selbst"] += 1
                 continue
-            for e, sym, syn, sp, xrefs in ((ea, row[7], row[9], row[23], row[23:26]),
-                                           (eb, row[8], row[10], row[26], row[26:29])):
-                g = genes.get(HUMAN, e)
+            for key, entrez, sym, syn, sp, xrefs in ((ka, row[1], row[7], row[9], row[23], row[23:26]),
+                                                     (kb, row[2], row[8], row[10], row[26], row[26:29])):
+                g = genes.get(taxon, key)
                 for column in xrefs:                        # SWISS-PROT, TREMBL, REFSEQ (für OMA ohne Entrez)
                     for v in column.split("|"):
-                        genes.add_xref(HUMAN, e, v)
-                if sym and sym != "-":
+                        genes.add_xref(taxon, key, v)
+                if taxon == ECOLI:
+                    if entrez.strip().isdigit():
+                        g["aliases"].add(("ENTREZ", entrez.strip()))
+                    if sym and sym != "-" and not g["fallback"]:
+                        g["fallback"] = sym
+                elif sym and sym != "-":
                     g["symbol"] = sym                       # SL-Datei (5.0.263) ist neuer als die MITAB
                 for v in syn.split("|"):
                     if v and v != "-":
@@ -300,9 +336,9 @@ def read_sl_file(path, genes, pubs, interactions):
             if pm:
                 pubs.setdefault(pm, parse_author(row[13]))
             interactions.append({
-                "src": row[0].strip(), "taxon": HUMAN, "a": (HUMAN, ea), "b": (HUMAN, eb), "mi": "MI:2370",
-                "pubmed": pm, "throughput": throughput(row[17]), "score": None, "cell": cell_lines(row[20]),
-                "file": "sl",
+                "src": row[0].strip(), "taxon": taxon, "a": (taxon, ka), "b": (taxon, kb), "mi": SL_FILE_TYPE,
+                "pubmed": pm, "throughput": throughput(row[17]), "score": parse_number(row[18]),
+                "cell": cell_lines(row[20]), "file": "sl",
             })
             s["geladen"] += 1
 
@@ -316,64 +352,82 @@ def mitab_interaction(row, taxon, key_a, key_b, mi, file_key, pubs, score=None):
             "throughput": None, "score": score, "cell": None, "file": file_key}
 
 
-def human_sgd_collector(genes, pubs, interactions):
-    """Mensch-MITAB: synthetic growth defect (MI:2369), beide Gene Mensch."""
-    s = stats["human"]
+def mitab_gene_key(row, side, taxon):
+    """Schlüssel eines MITAB-Interaktors: Entrez-ID, bei E. coli die erste Swiss-Prot-Accession."""
+    if taxon == ECOLI:
+        return (mitab_values(row[2 + side], "uniprot/swiss-prot:") or [None])[0]
+    return (mitab_values(row[side], "entrez gene/locuslink:") or [None])[0]
+
+
+def interaction_collector(file_key, genes, pubs, interactions, types):
+    """
+    MITAB-Zeile -> Interaktion, wenn ihre Art in INTERACTION_TYPE steht (seed.sql) und beide Gene zur selben unserer
+    Spezies gehören. Welche Arten geladen werden, entscheidet also allein der Seed, nicht dieses Skript.
+    """
+    s = stats[file_key]
 
     def collect(row):
-        if mi_code(row[11]) != "MI:2369":
+        mi = mi_code(row[11])
+        if mi not in types:
+            s["Art nicht in INTERACTION_TYPE"] += 1
             return
-        if taxid(row[9]) != str(HUMAN) or taxid(row[10]) != str(HUMAN):
-            s["MI:2369 andere Spezies"] += 1
+        taxon = species_of(taxid(row[9]))
+        if taxon is None or taxon != species_of(taxid(row[10])):
+            s[f"{mi} andere Spezies"] += 1
             return
-        ea = (mitab_values(row[0], "entrez gene/locuslink:") or [None])[0]
-        eb = (mitab_values(row[1], "entrez gene/locuslink:") or [None])[0]
-        if not ea or not eb:
-            s["MI:2369 ohne Entrez-ID"] += 1
+        a, b = mitab_gene_key(row, 0, taxon), mitab_gene_key(row, 1, taxon)
+        if not a or not b:
+            s[f"{mi} ohne Entrez-ID bzw. Accession"] += 1
             return
-        if ea == eb:
-            s["MI:2369 Gen mit sich selbst"] += 1
+        if a == b:
+            s[f"{mi} Gen mit sich selbst"] += 1
             return
-        genes.get(HUMAN, ea)
-        genes.get(HUMAN, eb)
-        interactions.append(mitab_interaction(row, HUMAN, (HUMAN, ea), (HUMAN, eb), "MI:2369", "human", pubs))
-        s["MI:2369 geladen"] += 1
-
-    return collect
-
-
-def read_ecoli(path, genes, pubs, interactions, uni_info):
-    """E. coli W3110 MITAB: alle negativ-genetischen Messungen (MI:2373) mit Score, Gene über Swiss-Prot."""
-    s = stats["ecoli"]
-    with open(path, encoding="utf-8") as f:
-        next(f)
-        for line in f:
-            row = line.rstrip("\n").split("\t")
-            if mi_code(row[11]) != "MI:2373":
-                s["andere Interaktionsart"] += 1
-                continue
-            if taxid(row[9]) != ECOLI_W3110_TAXID or taxid(row[10]) != ECOLI_W3110_TAXID:
-                s["andere Spezies"] += 1
-                continue
-            accs = [mitab_values(row[2 + side], "uniprot/swiss-prot:") for side in (0, 1)]
-            if not accs[0] or not accs[1]:
-                s["ohne UniProt-Accession"] += 1
-                continue
-            a, b = accs[0][0], accs[1][0]
-            if a == b:
-                s["Gen mit sich selbst"] += 1
-                continue
-            for side, acc in ((0, a), (1, b)):
-                g = genes.get(ECOLI, acc)
-                w3110_entrez = mitab_values(row[side], "entrez gene/locuslink:")
-                for e in w3110_entrez:
+        for side, key in ((0, a), (1, b)):
+            g = genes.get(taxon, key)
+            if taxon == ECOLI:                              # W3110-Entrez und -Symbol, UniProt kennt nur MG1655
+                for e in mitab_values(row[side], "entrez gene/locuslink:"):
                     g["aliases"].add(("ENTREZ", e))
                 names = mitab_values(row[2 + side], "entrez gene/locuslink:")
                 if names and not g["fallback"]:
                     g["fallback"] = names[0]                # BioGRID-Symbol, falls UniProt keins hat
-            interactions.append(mitab_interaction(row, ECOLI, (ECOLI, a), (ECOLI, b), "MI:2373", "ecoli", pubs,
-                                                  score=parse_score(row[14])))
-            s["geladen"] += 1
+        interactions.append(mitab_interaction(row, taxon, (taxon, a), (taxon, b), mi, file_key, pubs,
+                                              score=parse_score(row[14])))
+        s[f"{mi} geladen"] += 1
+
+    return collect
+
+
+def read_mitab_interactions(path, collect):
+    """MITAB-Datei nur nach Interaktionen durchgehen (E. coli: Gen-Infos kommen aus der UniProt-Tabelle)."""
+    with open(path, encoding="utf-8") as f:
+        next(f)
+        for line in f:
+            row = line.rstrip("\n").split("\t")
+            if len(row) >= 15:
+                collect(row)
+
+
+def merge_duplicates(interactions):
+    """
+    Dieselbe BioGRID-Interaktion kann in der SL-Datei und in einer MITAB-Datei stehen. Die erste Zeile (SL-Datei,
+    neuere Version) bleibt; fehlende Angaben (Score, Durchsatz, Zelllinie, PubMed) kommen aus der späteren.
+    """
+    kept, by_src = [], {}
+    for it in interactions:
+        first = by_src.get(it["src"]) if it["src"] else None
+        if first is None:
+            if it["src"]:
+                by_src[it["src"]] = it
+            kept.append(it)
+            continue
+        for field in ("score", "throughput", "cell", "pubmed"):
+            if first[field] is None:
+                first[field] = it[field]
+        where = "SL-Datei" if first["file"] == "sl" else "anderer Datei"
+        loaded = "geladen" if it["file"] == "sl" else f"{it['mi']} geladen"
+        stats[it["file"]][loaded] -= 1
+        stats[it["file"]][f"{it['mi']} schon in {where}, zusammengeführt"] += 1
+    return kept
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -606,27 +660,29 @@ def main():
     for t in (HUMAN, RAT, ECOLI):
         if t not in species:
             sys.exit(f"Fehler: Spezies {t} fehlt in SPECIES (seed.sql ausführen).")
-    for mi in ("MI:2370", "MI:2369", "MI:2373"):
-        if mi not in types:
-            sys.exit(f"Fehler: Interaktionsart {mi} fehlt in INTERACTION_TYPE (seed.sql ausführen).")
+    if not types:
+        sys.exit("Fehler: INTERACTION_TYPE ist leer (seed.sql ausführen).")
 
     genes, pubs, interactions = Genes(), {}, []
 
     log("==> Lese UniProt-Tabelle E. coli ...")
     acc_by_id, acc_by_entrez, uni_info = read_uniprot_ecoli(paths["uniprot"])
-    log("==> Lese SL-Datei (Mensch, MI:2370) ...")
-    read_sl_file(paths["sl"], genes, pubs, interactions)
-    log("==> Lese Mensch-Organismusdatei (Symbole, Synonyme, MI:2369), ~1 GB ...")
+    log(f"==> Interaktionsarten laut INTERACTION_TYPE: {', '.join(sorted(types))}")
+    log("==> Lese SL-Datei ...")
+    read_sl_file(paths["sl"], genes, pubs, interactions, types)
+    log("==> Lese Mensch-Organismusdatei (Symbole, Synonyme, Interaktionen), ~1 GB ...")
     human_info = read_mitab_genes(paths["human"], str(HUMAN), "human",
-                                  collect=human_sgd_collector(genes, pubs, interactions))
-    log("==> Lese Ratten-Organismusdatei (Symbole) ...")
-    rat_info = read_mitab_genes(paths["rat"], str(RAT), "rat")
+                                  collect=interaction_collector("human", genes, pubs, interactions, types))
+    log("==> Lese Ratten-Organismusdatei (Symbole, Interaktionen) ...")
+    rat_info = read_mitab_genes(paths["rat"], str(RAT), "rat",
+                                collect=interaction_collector("rat", genes, pubs, interactions, types))
     for taxon, info in ((HUMAN, human_info), (RAT, rat_info)):    # für OMA-Proteine ohne Entrez-ID
         for entrez, gi in info.items():
             for v in gi["uniprot"] + gi["refseq"]:
                 genes.add_xref(taxon, entrez, v)
-    log("==> Lese E. coli W3110 (MI:2373) ...")
-    read_ecoli(paths["ecoli"], genes, pubs, interactions, uni_info)
+    log("==> Lese E. coli W3110 (Interaktionen) ...")
+    read_mitab_interactions(paths["ecoli"], interaction_collector("ecoli", genes, pubs, interactions, types))
+    interactions = merge_duplicates(interactions)
     log("==> Lese NCBI gene_info der Ratte (Symbole) ...")
     rat_ncbi = read_rat_gene_info(paths["rat_gene_info"])
     orth, ncbi_human = set(), frozenset()
@@ -654,17 +710,16 @@ def main():
         gene_rows.append((gid, species[g["taxon"]], g["symbol"], None, g["essential"]))
     a_rows = alias_rows(genes, ids)
 
+    # nur Veröffentlichungen, auf die eine Interaktion verweist
+    used = sorted({it["pubmed"] for it in interactions if it["pubmed"] is not None})
     pub_ids, pub_rows = {}, []
-    for pid, (pm, (author, year)) in enumerate(sorted(pubs.items()), 1):
+    for pid, pm in enumerate(used, 1):
+        author, year = pubs[pm]
         pub_ids[pm] = pid
         pub_rows.append((pid, pm, author, year))
 
-    seen_src, int_rows = set(), []
+    int_rows = []
     for it in interactions:
-        if it["src"] and it["src"] in seen_src:
-            stats[it["file"]]["BioGRID-ID doppelt"] += 1
-            continue
-        seen_src.add(it["src"])
         a, b = sorted((ids[it["a"]], ids[it["b"]]))
         int_rows.append((len(int_rows) + 1, species[it["taxon"]], a, b, types[it["mi"]],
                          pub_ids.get(it["pubmed"]), it["src"], it["throughput"], it["score"], it["cell"]))
@@ -709,7 +764,7 @@ def main():
         if stats[key]:
             label = FILES.get(key, key.upper())
             log(f"  {label}")
-            for reason, n in sorted(stats[key].items(), key=lambda x: -x[1]):
+            for reason, n in sorted(((r, n) for r, n in stats[key].items() if n), key=lambda x: -x[1]):
                 log(f"      {reason:<45} {n:>10,}")
     by_taxon = Counter(g["taxon"] for g in genes)
     log(f"\n  Gene: Mensch {by_taxon[HUMAN]:,}, Ratte {by_taxon[RAT]:,}, E. coli {by_taxon[ECOLI]:,}")
