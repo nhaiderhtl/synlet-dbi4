@@ -1,9 +1,2 @@
-# Python-Pakete für die Analyse in analysis/
-pandas>=2.2
-matplotlib>=3.8
-nbformat
-nbconvert
-ipykernel
-
-# Datenbank: Lade-Skript datenmodell/load.py (Thin-Modus, kein Oracle-Client nötig)
+# Datenbank: Lade-Skript load/load.py (Thin-Modus, kein Oracle-Client nötig)
 oracledb>=2.0
