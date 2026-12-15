@@ -86,3 +86,6 @@ Code liegt im Projektordner und in `datenmodell/`, alle Texte in [`docs/`](docs/
 | [`docs/ARBEITSABLAUF.md`](docs/ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zum Mapping |
 | [`docs/TODO.md`](docs/TODO.md), [`docs/questions.md`](docs/questions.md) | Stand der Arbeit, offene Fragen |
 | [`docs/reports/`](docs/reports/) | Protokolle der Testläufe |
+
+Die explorative Analyse (Notebook, HTML-Bericht, Ergebnis-CSVs) und die OpenSpec-Planung sind nicht mehr Teil
+des Projekts; sie stehen weiter in der Git-Historie: `git checkout dfeb99e -- analysis/`.
