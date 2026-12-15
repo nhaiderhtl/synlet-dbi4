@@ -47,7 +47,7 @@ Verbindungsdaten (`ORACLE_DSN`, `APP_USER`, `APP_USER_PASSWORD`) kommen aus ders
 `oracledb` braucht keinen Oracle-Client.
 
 ```bash
-.venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~15 s, wiederholbar; --no-ncbi = Orthologe nur aus OMA)
+.venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~35 s, wiederholbar: erneut ~70 s; --no-ncbi = nur OMA)
 sql views.sql                          # die 5 Views
 sql sl_api.sql                         # Funktion get_sl_partners
 sql test_load.sql                      # optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
