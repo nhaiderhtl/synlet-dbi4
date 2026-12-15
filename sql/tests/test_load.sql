@@ -1,6 +1,6 @@
 -- =====================================================================================================================
 -- SynLet: prüft den geladenen Datenstand, die Views und beide Funktionen aus sl_api.sql.
--- Reihenfolge: nach load.py, views.sql und sl_api.sql.
+-- Reihenfolge: nach load.py, api/views.sql und api/sl_api.sql.
 --
 -- Jede Prüfung gibt PASS oder FAIL aus (mit dem gemessenen Wert). Ändert nichts an den Daten.
 -- Erwartete Zahlen stammen aus der Vorab-Auswertung der Rohdaten (docs/DOKUMENTATION.md, Abschnitt

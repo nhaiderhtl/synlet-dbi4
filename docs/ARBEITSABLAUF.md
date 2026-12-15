@@ -3,7 +3,7 @@
 ## Ziel der Übung
 
 Ein **Datenmodell in Oracle SQL**, das SL-Daten **beliebiger Spezies** verwalten kann. Geladen werden davon nur unsere
-zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`datenmodell/ERD.md`](ERD.md).
+zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`docs/ERD.md`](ERD.md).
 
 **Konkretes Ausgabeziel:** Für ein im Tumor **mutiertes menschliches Gen** (z.B. `H13`) liefert eine Abfrage die
 **Liste menschlicher SL-Partner, die man ausschalten könnte**, jeweils mit **Wahrscheinlichkeit**. Die
@@ -21,7 +21,7 @@ berechnen dort Views.
 
 ```mermaid
 flowchart TD
-    subgraph R["0 · Rohdaten (./install.sh)"]
+    subgraph R["0 · Rohdaten (data/install.sh)"]
         SL["BioGRID SL-Datei<br/>(alle Spezies, nur SL)"]
         ORG["BioGRID Organismus-Dateien<br/>Mensch · Ratte · E. coli"]
         OMA["OMA-Orthologe<br/>Mensch↔Ratte · Mensch↔E. coli<br/>+ NCBI-Orthologe Mensch↔Ratte"]
@@ -44,7 +44,7 @@ flowchart TD
 
 ## Schritt 0: Rohdaten laden
 
-`./install.sh` (lädt nur, was fehlt; `--force` lädt alles neu; `./clean.sh` löscht es wieder). Nichts davon wird committet.
+`data/install.sh` (lädt nur, was fehlt; `--force` lädt alles neu; `data/clean.sh` löscht es wieder). Nichts davon wird committet.
 
 | Ordner / Datei | Inhalt | Gen-ID |
 |---|---|---|
@@ -59,7 +59,7 @@ flowchart TD
 
 **Versionen und Annahmen zu den Daten** (geprüft am 09.12.2026):
 
-- **BioGRID-Versionen gemischt, wie in der Angabe:** SL-Datei 5.0.263, Organismus-Dateien 4.4.225. `install.sh` lädt
+- **BioGRID-Versionen gemischt, wie in der Angabe:** SL-Datei 5.0.263, Organismus-Dateien 4.4.225. `data/install.sh` lädt
   die SL-Datei aus dem Release-Archiv, weil „Latest-Release“ weiterzieht (am 09.12.2026 schon 5.0.264, 13 Zeilen
   mehr, beim Menschen gleich viele).
 - **OMA hat keine versionierten Downloads.** `oma_pairs.py` baut „Get Pairs“ von

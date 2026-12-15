@@ -2,7 +2,8 @@
 """
 SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, INTERACTION, ORTHOLOGY.
 
-Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
+Reihenfolge:  schema/ddl.sql -> schema/seed.sql -> load.py -> api/views.sql -> api/sl_api.sql
+              -> (optional) tests/test_load.sql
 
 Ablauf (Begründungen in docs/DOKUMENTATION.md, Abschnitt „Entscheidungen“):
   1. prüfen, ob alle Rohdateien da sind (sonst Abbruch, bevor etwas geschrieben wird)
@@ -15,8 +16,8 @@ bestimmt INTERACTION_TYPE: aus allen BioGRID-Dateien jede Zeile mit einer dort e
 Verbindung über Umgebungsvariablen ORACLE_DSN, APP_USER, APP_USER_PASSWORD (dieselben wie docker-compose.yml)
 (oder eine Datei .env im Projektordner, Vorlage: .env.example).
 
-Aufruf:  .venv/bin/python datenmodell/load.py              (Orthologe aus OMA + NCBI)
-         .venv/bin/python datenmodell/load.py --no-ncbi    (nur OMA, wie in der Angabe)
+Aufruf:  .venv/bin/python load/load.py              (Orthologe aus OMA + NCBI)
+         .venv/bin/python load/load.py --no-ncbi    (nur OMA, wie in der Angabe)
 """
 
 import csv

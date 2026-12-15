@@ -9,11 +9,12 @@ SL-Partner mit Wahrscheinlichkeit*.
 ## Loslegen
 
 ```bash
-./install.sh                                        # Daten laden (~530 MB, wird nicht committet)
+data/install.sh                                     # Daten laden (~530 MB, wird nicht committet)
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
-`./clean.sh` löscht die geladenen Daten wieder.
+`data/clean.sh` löscht die geladenen Daten wieder. Die Rohdaten landen im Projektordner (`BIOGRID-*/`,
+`OMA-Orthology/`, …) und sind in `.gitignore`.
 
 ## Datenbank starten
 
@@ -30,11 +31,11 @@ Die SQL-Skripte laufen mit dem `sqlplus` im Container (kein Oracle-Client auf de
 `APP_USER` aus der `.env`:
 
 ```bash
-sql() { docker compose exec -T oracle sh -c "printf 'set serveroutput on\nwhenever sqlerror exit failure\n@/datenmodell/$1\nexit\n' | sqlplus -s \"\$APP_USER/\$APP_USER_PASSWORD@FREEPDB1\""; }
+sql() { docker compose exec -T oracle sh -c "printf 'set serveroutput on\nwhenever sqlerror exit failure\n@/sql/$1\nexit\n' | sqlplus -s \"\$APP_USER/\$APP_USER_PASSWORD@FREEPDB1\""; }
 
-sql ddl.sql                   # 6 Tabellen neu anlegen (löscht vorhandene!)
-sql seed.sql                  # Spezies und Interaktionsarten
-sql test_constraints.sql      # optional: prüft die Constraints, muss nur PASS ausgeben
+sql schema/ddl.sql            # 6 Tabellen neu anlegen (löscht vorhandene!)
+sql schema/seed.sql           # Spezies und Interaktionsarten
+sql tests/test_constraints.sql   # optional: prüft die Constraints, muss nur PASS ausgeben
 ```
 
 Verbindung mit SQL Developer o.ä.: Host `localhost`, Port `1521`, Service `FREEPDB1`, Benutzer/Passwort aus `.env`.
@@ -42,21 +43,21 @@ Verbindung mit SQL Developer o.ä.: Host `localhost`, Port `1521`, Service `FREE
 
 ## Daten laden und abfragen
 
-Nach `ddl.sql` und `seed.sql` lädt `datenmodell/load.py` alle Rohdaten aus `./install.sh` in die Tabellen. Die
+Nach `ddl.sql` und `seed.sql` lädt `load/load.py` alle Rohdaten aus `data/install.sh` in die Tabellen. Die
 Verbindungsdaten (`ORACLE_DSN`, `APP_USER`, `APP_USER_PASSWORD`) kommen aus derselben `.env`; das Python-Paket
 `oracledb` braucht keinen Oracle-Client.
 
 ```bash
-.venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~35 s, wiederholbar: erneut ~70 s; --no-ncbi = nur OMA)
-sql views.sql                          # die 5 Views
-sql sl_api.sql                         # Funktionen get_sl_partners und get_sl_partners_ranked
-sql test_load.sql                      # optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
+.venv/bin/python load/load.py     # Rohdaten -> Tabellen (~35 s, wiederholbar: erneut ~70 s; --no-ncbi = nur OMA)
+sql api/views.sql                 # die 5 Views
+sql api/sl_api.sql                # Funktionen get_sl_partners und get_sl_partners_ranked
+sql tests/test_load.sql           # optional: prüft Daten, Views und Funktionen, muss nur PASS ausgeben
 ```
 
 Unit-Tests für `load.py` (ohne Datenbank und ohne Rohdaten, < 1 s):
 
 ```bash
-.venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py'
+.venv/bin/python -m unittest discover -s load -p 'test_*.py'
 ```
 
 - `load.py` löscht die alten Daten und lädt alles in **einer Transaktion** neu (bei einem Fehler bleibt der alte Stand).
@@ -68,24 +69,24 @@ SELECT * FROM TABLE(get_sl_partners('BRCA1'));          -- Patientin mit mutiert
 SELECT * FROM TABLE(get_sl_partners_ranked('BRCA1'));   -- dieselben nach Evidenz beim Menschen sortiert
 ```
 
-Weitere Auswertungen: [`datenmodell/queries.sql`](datenmodell/queries.sql). Annahmen, Entscheidungen und Ergebnisse:
-[`docs/DOKUMENTATION.md`](docs/DOKUMENTATION.md). Abgabe-ZIP: `./package.sh`.
+Die Abfragen zum Ziel der Übung: [`sql/queries/queries.sql`](sql/queries/queries.sql). Annahmen, Entscheidungen
+und Ergebnisse: [`docs/DOKUMENTATION.md`](docs/DOKUMENTATION.md). Abgabe-ZIP: `./package.sh`.
 
 ## Überblick
 
-Code liegt im Projektordner und in `datenmodell/`, alle Texte in [`docs/`](docs/DOKUMENTATION.md).
+Jeder Ordner hat genau eine Aufgabe; die Reihenfolge unten ist auch die Reihenfolge der Arbeitsschritte.
 
-| Datei / Ordner | Inhalt |
+| Ordner / Datei | Aufgabe |
 |---|---|
-| `install.sh`, `clean.sh` | Rohdaten laden / löschen (`oma_pairs.py` holt die OMA-Orthologe) |
-| `docker-compose.yml`, `.env.example` | Oracle-Datenbank in Docker, Vorlage für die Verbindungsdaten |
-| [`datenmodell/`](datenmodell/ddl.sql) | [`ddl.sql`](datenmodell/ddl.sql), [`seed.sql`](datenmodell/seed.sql), [`load.py`](datenmodell/load.py), [`views.sql`](datenmodell/views.sql), [`sl_api.sql`](datenmodell/sl_api.sql), [`queries.sql`](datenmodell/queries.sql) und die Tests [`test_constraints.sql`](datenmodell/test_constraints.sql), [`test_load.sql`](datenmodell/test_load.sql), [`test_load_unit.py`](datenmodell/test_load_unit.py) |
-| `package.sh` | baut das Abgabe-ZIP aus den committeten Dateien (ohne Rohdaten) |
-| [`docs/DOKUMENTATION.md`](docs/DOKUMENTATION.md) | Projekt-Dokumentation: Datenquellen, Annahmen, Entscheidungen, Ergebnisse, Verantwortlichkeiten |
-| [`docs/ERD.md`](docs/ERD.md) | Datenmodell erklärt (Mermaid), dazu [`docs/ERD.puml`](docs/ERD.puml) als PlantUML |
-| [`docs/ARBEITSABLAUF.md`](docs/ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zum Mapping |
-| [`docs/TODO.md`](docs/TODO.md), [`docs/questions.md`](docs/questions.md) | Stand der Arbeit, offene Fragen |
-| [`docs/reports/`](docs/reports/) | Protokolle der Testläufe |
+| [`data/`](data/install.sh) | Rohdaten besorgen: [`install.sh`](data/install.sh) lädt sie (ruft [`oma_pairs.py`](data/oma_pairs.py) für die OMA-Orthologe), [`clean.sh`](data/clean.sh) löscht sie wieder |
+| `docker-compose.yml`, `.env.example` | die Oracle-Datenbank in Docker und die Vorlage für die Verbindungsdaten |
+| [`sql/schema/`](sql/schema/ddl.sql) | das Datenmodell: [`ddl.sql`](sql/schema/ddl.sql) (6 Tabellen), [`seed.sql`](sql/schema/seed.sql) (Spezies, Interaktionsarten) |
+| [`load/`](load/load.py) | [`load.py`](load/load.py) füllt die Tabellen aus den Rohdaten, daneben seine Unit-Tests [`test_load_unit.py`](load/test_load_unit.py) |
+| [`sql/api/`](sql/api/views.sql) | die Auswertung: [`views.sql`](sql/api/views.sql) (5 Views) und [`sl_api.sql`](sql/api/sl_api.sql) (`get_sl_partners`, `get_sl_partners_ranked`) |
+| [`sql/queries/`](sql/queries/queries.sql) | [`queries.sql`](sql/queries/queries.sql): die Abfragen zum Ziel der Übung, mit Ergebnis unter jeder Abfrage |
+| [`sql/tests/`](sql/tests/test_load.sql) | [`test_constraints.sql`](sql/tests/test_constraints.sql) prüft das Schema, [`test_load.sql`](sql/tests/test_load.sql) die geladenen Daten, Views und Funktionen |
+| [`docs/`](docs/DOKUMENTATION.md) | alle Texte: [`DOKUMENTATION.md`](docs/DOKUMENTATION.md) (Quellen, Annahmen, Entscheidungen, Ergebnisse), [`ERD.md`](docs/ERD.md) + [`ERD.puml`](docs/ERD.puml) (Datenmodell), [`ARBEITSABLAUF.md`](docs/ARBEITSABLAUF.md), [`TODO.md`](docs/TODO.md), [`questions.md`](docs/questions.md), [`reports/`](docs/reports/) (Protokolle der Testläufe) |
+| `package.sh`, `requirements.txt` | Abgabe-ZIP bauen, Python-Abhängigkeit (`oracledb`) |
 
 Die explorative Analyse (Notebook, HTML-Bericht, Ergebnis-CSVs) und die OpenSpec-Planung sind nicht mehr Teil
 des Projekts; sie stehen weiter in der Git-Historie: `git checkout dfeb99e -- analysis/`.

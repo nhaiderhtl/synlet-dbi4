@@ -1,7 +1,7 @@
 -- =====================================================================================================================
 -- SynLet: Views. Berechnen das Ergebnis aus den Rohdaten (docs/ERD.md, Abschnitt "Views"). Speichern nichts.
 --
--- Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
+-- Reihenfolge:  schema/ddl.sql -> schema/seed.sql -> load.py -> api/views.sql -> api/sl_api.sql -> (optional) test_load.sql
 -- Wiederholbar: CREATE OR REPLACE.
 --
 -- Abhängigkeiten:  v_gene_lookup, v_orthology, v_sl_pair  ->  v_sl_support  ->  v_sl_target

@@ -1,2 +1,2 @@
-# Datenbank: Lade-Skript datenmodell/load.py (Thin-Modus, kein Oracle-Client nötig)
+# Datenbank: Lade-Skript load/load.py (Thin-Modus, kein Oracle-Client nötig)
 oracledb>=2.0

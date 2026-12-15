@@ -2,7 +2,7 @@
 -- SynLet: die Abfragen zum Ziel der Übung - für ein mutiertes menschliches Gen die SL-Partner mit Wahrscheinlichkeit,
 -- gestützt auf Belege beim Menschen und über Orthologe aus anderen Spezies.
 -- Jede Abfrage ist einzeln ausführbar (in SQL Developer: Cursor hineinsetzen, Strg+Enter).
--- Voraussetzung: ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql
+-- Voraussetzung: schema/ddl.sql -> schema/seed.sql -> load.py -> api/views.sql -> api/sl_api.sql
 --
 --   1  Datenbestand pro Spezies
 --   2  Abbildbarkeit: welche menschlichen SL-Gene und -Paare haben Orthologe?

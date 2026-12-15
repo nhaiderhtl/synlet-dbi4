@@ -27,7 +27,7 @@ PARP1 ist der bekannte klinische Partner von BRCA1 (PARP-Hemmer bei BRCA-mutiert
 
 ## 2. Datenquellen
 
-Alle Rohdaten lädt [`install.sh`](../install.sh); sie sind zu groß für Git (~1,1 GB) und nicht im ZIP.
+Alle Rohdaten lädt [`data/install.sh`](../data/install.sh); sie sind zu groß für Git (~1,1 GB) und nicht im ZIP.
 
 | Quelle | Version | Inhalt | Gen-ID |
 |---|---|---|---|
@@ -46,7 +46,7 @@ deshalb steht das Datum des Downloads in `NCBI-VERSION.txt`. `load.py --no-ncbi`
 ## 3. Annahmen
 
 Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahmen“) und
-[`datenmodell/ERD.md`](ERD.md) („Offene Punkte“).
+[`docs/ERD.md`](ERD.md) („Offene Punkte“).
 
 - **Was zählt als SL:** *Synthetic Lethality* (MI:2370), *Synthetic Growth Defect* (MI:2369) und eine **negative
   genetische Interaktion (MI:2373) mit Score ≤ −20**, bei jeder Spezies (so steht es im Seed). *E. coli* hat nur
@@ -70,15 +70,15 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Gene über interne IDs, externe IDs und Synonyme in `GENE_ALIAS` | Abgleich über Entrez, UniProt und OMA; `H13` findet `HM13` | ERD.md, Prinzip 2 |
 | Nur Rohdaten speichern, Ergebnis in Views berechnen | Wahrscheinlichkeit immer aktuell und nachvollziehbar | ERD.md, Prinzip 3 |
 | Wahrscheinlichkeit = stützende Spezies / alle Spezies, keine Gewichte | einfach und erklärbar | ERD.md, „Wie die Wahrscheinlichkeit entsteht“ |
-| Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](../datenmodell/ddl.sql), [`test_constraints.sql`](../datenmodell/test_constraints.sql) |
-| Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](../datenmodell/load.py) |
+| Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](../sql/schema/ddl.sql), [`test_constraints.sql`](../sql/tests/test_constraints.sql) |
+| Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](../load/load.py) |
 | Welche Interaktionsarten geladen werden, bestimmt allein `INTERACTION_TYPE` (Seed), für alle Spezies | eine neue Art braucht nur ein `INSERT`, kein Ändern von `load.py`; jede Spezies wird gleich behandelt | `load.py`, `interaction_collector` |
 | Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `v_sl_pair` filtert erst bei der Auswertung |
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
-| Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](../datenmodell/sl_api.sql) |
-| SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](../install.sh) |
+| Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](../sql/api/sl_api.sql) |
+| SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`data/install.sh`](../data/install.sh) |
 | NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 603 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.119 | „Ratten-Orthologe: untersuchte Wege“ unten |
-| Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](../datenmodell/views.sql) |
+| Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](../sql/api/views.sql) |
 | OMA-Proteine ohne Entrez-ID über ihre UniProt-/RefSeq-ID dem BioGRID-Gen zuordnen (nur bei genau einem Treffer) | OMA führt oft eine Isoform ohne Entrez-ID als Haupt-Isoform; so bleiben 1.086 Ratten- und 54 *E. coli*-Zeilen erhalten (z.B. HSP90AB1 ↔ htpG) | `load.py`, `Genes.by_xref` |
 | OMA-Zeilen mit Ratten-Gen ohne Entrez-ID überspringen, wenn NCBI das menschliche Gen kennt | sonst stünde dasselbe Ratten-Gen zweimal in GENE (einmal über die OMA-ID, einmal über Entrez) | `load.py` |
 
@@ -100,8 +100,8 @@ Untersucht haben wir:
 
 ## 5. Ergebnisse
 
-Die Zahlen stammen aus [`datenmodell/queries.sql`](../datenmodell/queries.sql) (dort steht unter jeder Abfrage das
-Ergebnis) und aus [`datenmodell/test_load.sql`](../datenmodell/test_load.sql), das sie bei jedem Lauf nachprüft.
+Die Zahlen stammen aus [`sql/queries/queries.sql`](../sql/queries/queries.sql) (dort steht unter jeder Abfrage das
+Ergebnis) und aus [`sql/tests/test_load.sql`](../sql/tests/test_load.sql), das sie bei jedem Lauf nachprüft.
 
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
@@ -150,16 +150,16 @@ Ergebnis) und aus [`datenmodell/test_load.sql`](../datenmodell/test_load.sql), d
 Siehe [`README.md`](../README.md), Abschnitte „Datenbank starten“ und „Daten laden und abfragen“. Kurzfassung:
 
 ```
-./install.sh                                   # Rohdaten
+data/install.sh                                # Rohdaten
 cp .env.example .env && docker compose up -d   # Oracle 23ai Free in Docker
-ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> test_load.sql (nur PASS)
-                                              (load.py --no-ncbi: Orthologe nur aus OMA)
+sql/schema/ddl.sql -> sql/schema/seed.sql -> load/load.py -> sql/api/views.sql -> sql/api/sl_api.sql
+                   -> sql/tests/test_load.sql (nur PASS)   (load.py --no-ncbi: Orthologe nur aus OMA)
 SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
 ```
 
 Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (56 Prüfungen) geben nur `PASS` aus.
 `test_load_unit.py` (34 Unit-Tests für die Parser und den Abgleich in `load.py`) braucht weder Datenbank noch
-Rohdaten: `.venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py'`.
+Rohdaten: `.venv/bin/python -m unittest discover -s load -p 'test_*.py'`.
 
 ## 7. Verantwortlichkeiten
 
@@ -169,12 +169,12 @@ Rohdaten: `.venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py'`.
 | Person (Git) | Aufgaben |
 |---|---|
 | nhaiderhtl | Datenanalyse pro Spezies (Notebook, HTML-Bericht), ERD und Wahrscheinlichkeitsmodell, Lade-Skript, Views, Funktion, Insight-Abfragen, diese Dokumentation (mit Unterstützung durch Claude Code) |
-| julian / Julian Mostbauer | `install.sh` und `clean.sh` (Daten-Download, fester Ordner für BioGRID 5.0.263), `.gitignore`, ERD-Überarbeitung, Datenbank in Docker (`docker-compose.yml`, `.env.example`), ein eigenes Lade-Skript `load_data.py` (beim Zusammenführen durch `load.py` ersetzt; seine Analyse der *E. coli*-Scores steht in `ERD.md`), Code-Reviews und Merges |
+| julian / Julian Mostbauer | `data/install.sh` und `data/clean.sh` (Daten-Download, fester Ordner für BioGRID 5.0.263), `.gitignore`, ERD-Überarbeitung, Datenbank in Docker (`docker-compose.yml`, `.env.example`), ein eigenes Lade-Skript `load_data.py` (beim Zusammenführen durch `load.py` ersetzt; seine Analyse der *E. coli*-Scores steht in `ERD.md`), Code-Reviews und Merges |
 | jbrunnerhtl | Fragensammlung (`questions.md`, `notes.md`), DDL, Seed- und Constraint-Tests (`ddl.sql`, `seed.sql`, `test_constraints.sql`), OpenSpec-Planung |
 
 ## 8. Offene Fragen an die Auftraggeberin
 
-- Sollen die Rohdaten (~1,1 GB) ins Abgabe-ZIP, oder genügt `install.sh`?
+- Sollen die Rohdaten (~1,1 GB) ins Abgabe-ZIP, oder genügt `data/install.sh`?
 - Dürfen wir **NCBI Orthologs** als zweite Ortholog-Quelle neben OMA verwenden? Mit OMA allein lassen sich nur 603
   der 2.216 menschlichen SL-Paare auf die Ratte abbilden (KRAS fehlt ganz). Falls nein: `load.py --no-ncbi`.
 - Die Ratte hat in BioGRID keine genetischen Interaktionen: Ist es in Ordnung, dass sie nur als Ziel der Übertragung

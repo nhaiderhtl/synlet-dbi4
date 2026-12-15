@@ -2,7 +2,7 @@
 Unit-Tests für load.py: Parser, Gen-Abgleich und Lese-Funktionen. Ohne Datenbank, ohne Rohdaten (die Lese-Funktionen
 bekommen kleine Testdateien). Die Beispielwerte sind aus den echten Dateien kopiert.
 
-    .venv/bin/python -m unittest discover -s datenmodell -p 'test_*.py' -v
+    .venv/bin/python -m unittest discover -s load -p 'test_*.py' -v
 
 Ergänzt test_load.sql (prüft die geladene Datenbank).
 """

@@ -23,8 +23,8 @@
 # Only the needed files are extracted; the zips are deleted afterwards.
 # BioGRID files get a ".csv" suffix appended (like the old txt_to_csv.sh); they stay TAB-separated.
 #
-# Usage:  ./install.sh            (run from anywhere; files land next to this script)
-#         ./install.sh --force    (re-download even if the files already exist)
+# Usage:  data/install.sh            (run from anywhere; the data folders land in the project root)
+#         data/install.sh --force    (re-download even if the files already exist)
 #
 # Requirements: curl or wget, unzip, gzip, awk, python3.  ~530 MB download, ~1.1 GB on disk (Homo sapiens alone is ~1 GB).
 
@@ -73,7 +73,7 @@ NCBI_VERSION_FILE="NCBI-VERSION.txt"
 FORCE=0
 [[ "${1:-}" == "--force" || "${1:-}" == "-f" ]] && FORCE=1
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."        # Rohdaten liegen im Projektordner, nicht in data/
 
 # --- helpers ---------------------------------------------------------------
 
@@ -149,10 +149,10 @@ if [[ $FORCE -eq 0 && $oma_done -eq 1 ]]; then
     # The pairs may predate the release file; fetch it alone instead of downloading all pairs again.
     if [[ ! -f "$OMA_DIR/$OMA_VERSION_FILE" ]]; then
         echo "==> $OMA_VERSION_FILE is missing, asking the OMA API for the release ..."
-        python3 -I oma_pairs.py "$OMA_DIR" --version-only
+        python3 -I data/oma_pairs.py "$OMA_DIR" --version-only
     fi
 else
-    python3 -I oma_pairs.py "$OMA_DIR" "$OMA_BASE_GENOME" "${OMA_OTHER_GENOMES[@]}"
+    python3 -I data/oma_pairs.py "$OMA_DIR" "$OMA_BASE_GENOME" "${OMA_OTHER_GENOMES[@]}"
 fi
 
 # Essentiality

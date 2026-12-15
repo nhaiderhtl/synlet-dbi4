@@ -6,20 +6,20 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 
 - [x] ERD, generisch für jede Spezies, 6 Tabellen (`ERD.md`, `ERD.puml`)
 - [ ] ERD im Team besprechen (Nenner der Wahrscheinlichkeit, `score_max` für *E. coli*)
-- [x] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle: `datenmodell/ddl.sql`, `seed.sql`, `test_constraints.sql`
-- [x] Lade-Skript: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12): `datenmodell/load.py`
-- [x] Views `v_gene_lookup`, `v_orthology`, `v_sl_pair`, `v_sl_support`, `v_sl_target`: `datenmodell/views.sql`
-- [x] Funktion „mutiertes Gen → SL-Partner“: `get_sl_partners` in `datenmodell/sl_api.sql`
+- [x] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle: `sql/schema/ddl.sql`, `seed.sql`, `test_constraints.sql`
+- [x] Lade-Skript: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12): `load/load.py`
+- [x] Views `v_gene_lookup`, `v_orthology`, `v_sl_pair`, `v_sl_support`, `v_sl_target`: `sql/api/views.sql`
+- [x] Funktion „mutiertes Gen → SL-Partner“: `get_sl_partners` in `sql/api/sl_api.sql`
 - [x] Variante nach Evidenzstärke: `get_sl_partners_ranked` (Throughput, dann Score; nur Evidenz beim Menschen)
 - [x] Abfrage testen: bekannte Paare (BRCA1/2–PARP1, SMARCA4–SMARCA2) werden gefunden (`test_load.sql`, `queries.sql` Nr. 6)
-- [x] Insight-Abfragen: `datenmodell/queries.sql`
+- [x] Insight-Abfragen: `sql/queries/queries.sql`
 - [ ] Projekt-Dokumentation `DOKUMENTATION.md`: Verantwortlichkeiten vom Team bestätigen lassen
 - [ ] Bei der Auftraggeberin klären: Rohdaten ins Abgabe-ZIP? Ratte ohne genetische Interaktionen in Ordnung?
       NCBI Orthologs als zweite Quelle neben OMA erlaubt?
 
 ## Daten (Schritt 0)
 
-- [x] BioGRID: SL-Datei (5.0.263, in `install.sh` fest eingestellt) und Organismus-Dateien (4.4.225) für Mensch, Ratte, *E. coli* K-12
+- [x] BioGRID: SL-Datei (5.0.263, in `data/install.sh` fest eingestellt) und Organismus-Dateien (4.4.225) für Mensch, Ratte, *E. coli* K-12
 - [x] OMA-Release festhalten (`OMA-Orthology/OMA-VERSION.txt`, aktuell `All.May2026`)
 - [x] Orthologie: OMA-Paare Mensch ↔ Ratte und Mensch ↔ *E. coli* MG1655 (`oma_pairs.py`)
 - [x] Essentialität Mensch: `G-HumanEssential.tsv`

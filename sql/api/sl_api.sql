@@ -7,7 +7,7 @@
 --   SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
 --
 -- Die Logik steckt in der View v_sl_target; die Funktion löst nur den Namen auf und sortiert (design.md D9, D12).
--- Reihenfolge:  ... -> views.sql -> sl_api.sql
+-- Reihenfolge:  ... -> api/views.sql -> api/sl_api.sql
 -- =====================================================================================================================
 
 -- Typen nur neu anlegen, wenn sich etwas geändert hat: erst Funktion und Tabellentyp löschen (Fehler ignorieren).

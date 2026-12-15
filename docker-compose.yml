@@ -4,8 +4,8 @@
 #   docker compose up -d      # first start takes ~1-2 min until "healthy"
 #
 # The image creates the application schema APP_USER in the pluggable database FREEPDB1.
-# datenmodell/ is mounted read-only so the SQL scripts can run with the sqlplus inside the container:
-#   docker compose exec oracle sh -c 'sqlplus -s "$APP_USER/$APP_USER_PASSWORD@FREEPDB1" @/datenmodell/ddl.sql'
+# sql/ is mounted read-only so the SQL scripts can run with the sqlplus inside the container:
+#   docker compose exec oracle sh -c 'sqlplus -s "$APP_USER/$APP_USER_PASSWORD@FREEPDB1" @/sql/schema/ddl.sql'
 
 services:
   oracle:
@@ -19,7 +19,7 @@ services:
       - "${ORACLE_PORT:-1521}:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
-      - ./datenmodell:/datenmodell:ro
+      - ./sql:/sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s

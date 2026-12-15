@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 #
-# Removes the data downloaded by ./install.sh.
+# Removes the data downloaded by data/install.sh.
 #
 # Only files that install.sh creates are deleted. Anything else in the data folders (e.g. your own
 # "modified_..." copies) is kept, and a folder is only removed once it is empty.
 #
-# Usage:  ./clean.sh        (lists what will be deleted and asks for confirmation)
-#         ./clean.sh -y     (no confirmation)
+# Usage:  data/clean.sh        (lists what will be deleted and asks for confirmation)
+#         data/clean.sh -y     (no confirmation)
 
 set -euo pipefail
 shopt -s nullglob
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."        # Rohdaten liegen im Projektordner, nicht in data/
 
-# The BioGRID versions come from install.sh, so both scripts always mean the same files. Without this, the
+# The BioGRID versions come from data/install.sh, so both scripts always mean the same files. Without this, the
 # patterns would also match an older release left over next to them (e.g. BIOGRID-SYSTEM-LATEST.tab3/).
-SYSTEM_VERSION="$(sed -n 's/^SYSTEM_VERSION="\([^"]*\)".*/\1/p' install.sh)"
-ORGANISM_VERSION="$(sed -n 's/^ORGANISM_VERSION="\([^"]*\)".*/\1/p' install.sh)"
+SYSTEM_VERSION="$(sed -n 's/^SYSTEM_VERSION="\([^"]*\)".*/\1/p' data/install.sh)"
+ORGANISM_VERSION="$(sed -n 's/^ORGANISM_VERSION="\([^"]*\)".*/\1/p' data/install.sh)"
 [[ -n "$SYSTEM_VERSION" && -n "$ORGANISM_VERSION" ]] ||
-    { echo "Error: could not read SYSTEM_VERSION / ORGANISM_VERSION from install.sh." >&2; exit 1; }
+    { echo "Error: could not read SYSTEM_VERSION / ORGANISM_VERSION from data/install.sh." >&2; exit 1; }
 
 # Must match what install.sh writes.
 FILES=(
@@ -68,4 +68,4 @@ for d in "${DIRS[@]}"; do
     fi
 done
 
-echo "Done. Run ./install.sh to download everything again."
+echo "Done. Run data/install.sh to download everything again."

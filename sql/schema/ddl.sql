@@ -4,7 +4,7 @@
 -- ACHTUNG: Dieses Skript LÖSCHT die 6 Tabellen des Modells samt aller Daten und legt sie leer neu an.
 --          Die Rohdaten liegen als Dateien vor (install.sh) und werden danach neu geladen.
 --
--- Reihenfolge:  ddl.sql  ->  seed.sql  ->  (optional) test_constraints.sql
+-- Reihenfolge:  schema/ddl.sql  ->  schema/seed.sql  ->  (optional) tests/test_constraints.sql
 -- Modell:       docs/ERD.md, docs/ERD.puml
 --
 -- Namenskonvention: pk_<tabelle>, fk_<tabelle>_<ziel/rolle>, uk_<tabelle>_<spalten>, ck_<tabelle>_<regel>,
