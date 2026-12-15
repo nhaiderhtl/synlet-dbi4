@@ -10,6 +10,7 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] Lade-Skript: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12): `datenmodell/load.py`
 - [x] Views `v_gene_lookup`, `v_orthology`, `v_sl_pair`, `v_sl_support`, `v_sl_target`: `datenmodell/views.sql`
 - [x] Funktion „mutiertes Gen → SL-Partner“: `get_sl_partners` in `datenmodell/sl_api.sql`
+- [x] Variante nach Evidenzstärke: `get_sl_partners_ranked` (Throughput, dann Score; nur Evidenz beim Menschen)
 - [x] Abfrage testen: bekannte Paare (BRCA1/2–PARP1, SMARCA4–SMARCA2) werden gefunden (`test_load.sql`, `queries.sql` Nr. 7)
 - [x] Insight-Abfragen: `datenmodell/queries.sql`
 - [ ] Projekt-Dokumentation `DOKUMENTATION.md`: Verantwortlichkeiten vom Team bestätigen lassen
