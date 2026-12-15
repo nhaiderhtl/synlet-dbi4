@@ -28,7 +28,7 @@ ORDER  BY probability DESC, n_publications DESC, n_mappings DESC;
    aktuell und nachvollziehbar.
 4. **Keine Gewichte.** Die Wahrscheinlichkeit ergibt sich allein daraus, wie viele Spezies auf das menschliche Paar
    abgebildet werden.
-5. **So wenig Tabellen wie möglich:** 7 Tabellen, 3. Normalform, Integrität rein über Constraints (keine Trigger).
+5. **So wenig Tabellen wie möglich:** 6 Tabellen, 3. Normalform, Integrität rein über Constraints (keine Trigger).
 
 ## ERD
 
@@ -40,10 +40,10 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 
 | Skript | Macht |
 |---|---|
-| [`ddl.sql`](../datenmodell/ddl.sql) | löscht die 7 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
+| [`ddl.sql`](../datenmodell/ddl.sql) | löscht die 6 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
 | [`seed.sql`](../datenmodell/seed.sql) | Referenzdaten: Mensch, Ratte, *E. coli* K-12; MI:2370 (SL), MI:2369 (synthetic growth defect) und MI:2373 (negativ genetisch, `score_max = −20`) |
 | [`test_constraints.sql`](../datenmodell/test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
-| [`load.py`](../datenmodell/load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
+| [`load.py`](../datenmodell/load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
 | [`views.sql`](../datenmodell/views.sql) | die 5 Views (siehe unten) |
 | [`sl_api.sql`](../datenmodell/sl_api.sql) | Funktionen `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
 | [`test_load.sql`](../datenmodell/test_load.sql) | optional: prüft geladene Daten, Views und beide Funktionen (`PASS`/`FAIL`) |
@@ -64,21 +64,18 @@ erDiagram
     GENE ||--o{ INTERACTION : "Gen A"
     GENE ||--o{ INTERACTION : "Gen B"
     INTERACTION_TYPE ||--o{ INTERACTION : "Art"
-    PUBLICATION |o--o{ INTERACTION : "veröffentlicht in"
     GENE ||--o{ ORTHOLOGY : "Gen 1"
     GENE ||--o{ ORTHOLOGY : "Gen 2"
 
     SPECIES {
         NUMBER species_id PK
         NUMBER ncbi_taxon_id UK "9606, 10116, 83333"
-        VARCHAR2 scientific_name
         VARCHAR2 common_name "Mensch, Ratte"
     }
     GENE {
         NUMBER gene_id PK
         NUMBER species_id FK "UK(gene_id, species_id)"
         VARCHAR2 symbol "TYMS, thyA"
-        VARCHAR2 full_name
         CHAR is_essential "Y, N oder NULL"
     }
     GENE_ALIAS {
@@ -93,19 +90,13 @@ erDiagram
         CHAR counts_as_sl "Y oder N"
         NUMBER score_max "zählt nur bis zu diesem Score"
     }
-    PUBLICATION {
-        NUMBER publication_id PK
-        NUMBER pubmed_id UK
-        VARCHAR2 first_author
-        NUMBER pub_year
-    }
     INTERACTION {
         NUMBER interaction_id PK
         NUMBER species_id FK
         NUMBER gene_a_id FK "CHECK gene_a_id kleiner gene_b_id"
         NUMBER gene_b_id FK
         NUMBER type_id FK
-        NUMBER publication_id FK
+        NUMBER pubmed_id "PubMed-ID der Studie"
         VARCHAR2 source_record_id UK "BioGRID Interaction ID"
         VARCHAR2 throughput "HTP, LTP"
         NUMBER score
@@ -129,8 +120,7 @@ erDiagram
 | `GENE` | ein Gen einer Spezies | `is_essential`: allein lebenswichtig? (`NULL` = unbekannt) |
 | `GENE_ALIAS` | ein anderer Name / eine externe ID eines Gens | Entrez, UniProt, OMA-ID, Synonym |
 | `INTERACTION_TYPE` | eine Interaktionsart (PSI-MI) | `counts_as_sl`: Zählt diese Art als SL? `score_max`: nur bis zu diesem Score |
-| `PUBLICATION` | eine Veröffentlichung | wird von vielen Interaktionen geteilt |
-| `INTERACTION` | eine Messung zwischen zwei Genen derselben Spezies | ein Paar kann mehrere Messungen haben |
+| `INTERACTION` | eine Messung zwischen zwei Genen derselben Spezies | ein Paar kann mehrere Messungen haben; `pubmed_id` zählt die Studien |
 | `ORTHOLOGY` | ein Ortholog-Paar zwischen zwei Spezies laut einer Quelle | Grundlage für das Mapping auf den Menschen; `source` = OMA oder NCBI |
 
 ### Constraints
@@ -188,7 +178,7 @@ Beispiel mit unseren drei Spezies (Mensch, Ratte, *E. coli*):
 2. `v_sl_target` entfaltet jedes gestützte menschliche Paar in beide Richtungen (`query_gene` → `target_gene`).
 3. Filtern auf das mutierte Gen, sortieren nach `probability`.
 4. Begründung pro Treffer: `v_sl_support` zeigt die stützenden Spezies, und von dort geht es über `ORTHOLOGY` und
-   `INTERACTION` bis zur `PUBLICATION`.
+   `INTERACTION` bis zur PubMed-ID der Studie.
 
 Für HM13 gibt es in BioGRID **keinen** SL-Eintrag beim Menschen. Treffer kämen also nur über Orthologe aus anderen
 Spezies zustande.
@@ -213,7 +203,7 @@ Spezies zustande.
 
 - **Die Ratte hat in BioGRID keine SL-Daten.** Mit den geladenen Daten erreicht ein Paar deshalb höchstens 2 von 3
   Spezies (0.67). Die Ratte zählt automatisch mit, sobald SL-Daten für sie geladen werden.
-- **Tatsächlich erreicht kein Paar 2 Spezies** (`queries.sql` Nr. 4): Nur 2 menschliche SL-Paare haben auf beiden
+- **Tatsächlich erreicht kein Paar 2 Spezies:** Nur 2 menschliche SL-Paare haben auf beiden
   Seiten ein *E. coli*-Ortholog, und keines wurde in *E. coli* gemessen. Jeder Treffer hat deshalb `probability = 0.33`;
   sortiert wird zusätzlich nach `n_publications`, `n_mappings` und `min_score`.
 - **Nenner:** Er umfasst bewusst alle Spezies in `SPECIES`. Alternativ könnte man nur Spezies zählen, in denen beide

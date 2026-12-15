@@ -29,7 +29,6 @@ DECLARE
     v_e1        gene.gene_id%TYPE;
     v_e2        gene.gene_id%TYPE;
     v_y1        gene.gene_id%TYPE;
-    v_pub       publication.publication_id%TYPE;
     v_int1      interaction.interaction_id%TYPE;
     v_int2      interaction.interaction_id%TYPE;
     v_orth      orthology.orthology_id%TYPE;
@@ -105,16 +104,13 @@ BEGIN
     INSERT INTO gene_alias (gene_id, alias_type, value) VALUES (v_h1, 'SYNONYM', 'TEST-BRCC1');
     INSERT INTO gene_alias (gene_id, alias_type, value) VALUES (v_e1, 'OMA',     'TEST-ECOLI01');
 
-    INSERT INTO publication (pubmed_id, first_author, pub_year) VALUES (-1, 'Test', 2024)
-        RETURNING publication_id INTO v_pub;
-
-    INSERT INTO interaction (species_id, gene_a_id, gene_b_id, type_id, publication_id, source_record_id, throughput)
-        VALUES (v_human, LEAST(v_h1, v_h2), GREATEST(v_h1, v_h2), v_sl, v_pub, 'TEST-1', 'LTP')
+    INSERT INTO interaction (species_id, gene_a_id, gene_b_id, type_id, pubmed_id, source_record_id, throughput)
+        VALUES (v_human, LEAST(v_h1, v_h2), GREATEST(v_h1, v_h2), v_sl, -1, 'TEST-1', 'LTP')
         RETURNING interaction_id INTO v_int1;
     INSERT INTO interaction (species_id, gene_a_id, gene_b_id, type_id, source_record_id, throughput, score)
         VALUES (v_ecoli, LEAST(v_e1, v_e2), GREATEST(v_e1, v_e2), v_neg, 'TEST-2', 'HTP', -25)
         RETURNING interaction_id INTO v_int2;
-    check_true('Interaktion mit und ohne Veröffentlichung gespeichert, IDs vergeben',
+    check_true('Interaktion mit und ohne PubMed-ID gespeichert, IDs vergeben',
                v_int1 IS NOT NULL AND v_int2 IS NOT NULL AND v_int1 <> v_int2);
 
     INSERT INTO orthology (gene_id_1, species_id_1, gene_id_2, species_id_2, source)
@@ -123,8 +119,8 @@ BEGIN
     check_true('Ortholog Mensch - E. coli gespeichert', v_orth IS NOT NULL);
 
     -- Neue Spezies ohne Schemaänderung
-    INSERT INTO species (ncbi_taxon_id, scientific_name, common_name)
-        VALUES (559292, 'Saccharomyces cerevisiae S288C', 'Hefe') RETURNING species_id INTO v_yeast;
+    INSERT INTO species (ncbi_taxon_id, common_name)
+        VALUES (559292, 'Hefe') RETURNING species_id INTO v_yeast;
     INSERT INTO gene (species_id, symbol) VALUES (v_yeast, 'TEST_RAD51') RETURNING gene_id INTO v_y1;
     check_true('Neue Spezies (Hefe) mit Gen gespeichert', v_yeast IS NOT NULL AND v_y1 IS NOT NULL);
 
@@ -134,7 +130,7 @@ BEGIN
 
     -- SPECIES
     expect_error('Doppelte Taxonomie-ID',
-        'INSERT INTO species (ncbi_taxon_id, scientific_name) VALUES (9606, ''Homo sapiens'')', c_unique);
+        'INSERT INTO species (ncbi_taxon_id, common_name) VALUES (9606, ''Mensch'')', c_unique);
 
     -- GENE / GENE_ALIAS
     expect_error('Ungültige Essentialität (X)',
@@ -218,7 +214,6 @@ DECLARE
 BEGIN
     SELECT (SELECT COUNT(*) FROM gene        WHERE symbol LIKE 'TEST\_%' ESCAPE '\')
          + (SELECT COUNT(*) FROM gene_alias  WHERE value  LIKE 'TEST-%')
-         + (SELECT COUNT(*) FROM publication WHERE pubmed_id = -1)
          + (SELECT COUNT(*) FROM interaction WHERE source_record_id LIKE 'TEST-%')
          + (SELECT COUNT(*) FROM species     WHERE ncbi_taxon_id = 559292)
       INTO v_count

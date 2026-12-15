@@ -61,7 +61,7 @@ FROM (
 CREATE OR REPLACE VIEW v_sl_pair AS
 SELECT i.species_id, i.gene_a_id, i.gene_b_id,
        COUNT(*)                       AS n_interactions,
-       COUNT(DISTINCT i.publication_id) AS n_publications,
+       COUNT(DISTINCT i.pubmed_id)    AS n_publications,
        MIN(i.score)                   AS min_score
 FROM   interaction i
 JOIN   interaction_type t ON t.type_id = i.type_id

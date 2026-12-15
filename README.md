@@ -32,7 +32,7 @@ Die SQL-Skripte laufen mit dem `sqlplus` im Container (kein Oracle-Client auf de
 ```bash
 sql() { docker compose exec -T oracle sh -c "printf 'set serveroutput on\nwhenever sqlerror exit failure\n@/datenmodell/$1\nexit\n' | sqlplus -s \"\$APP_USER/\$APP_USER_PASSWORD@FREEPDB1\""; }
 
-sql ddl.sql                   # 7 Tabellen neu anlegen (löscht vorhandene!)
+sql ddl.sql                   # 6 Tabellen neu anlegen (löscht vorhandene!)
 sql seed.sql                  # Spezies und Interaktionsarten
 sql test_constraints.sql      # optional: prüft die Constraints, muss nur PASS ausgeben
 ```

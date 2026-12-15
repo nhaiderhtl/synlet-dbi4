@@ -137,7 +137,7 @@ SL-Paar vorkommt:
 Erste Zahlen: Von den 1.954 menschlichen SL-Genen haben **1.681** ein Ratten-Ortholog in OMA, nur **65** ein
 *E. coli*-Ortholog. **433** gelten als essentiell.
 
-## Schritt 5: Paar-Mapping-Tabelle → `v_sl_support` + `queries.sql` Nr. 3 bis 5
+## Schritt 5: Paar-Mapping-Tabelle → `v_sl_support` + `queries.sql` Nr. 3 und 4
 
 Das ist die eigentliche Antwort auf die Frage „welche Gene passen wie?“. Eine Zeile pro Genpaar, in **beiden Richtungen**:
 

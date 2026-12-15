@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY.
+SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, INTERACTION, ORTHOLOGY.
 
 Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
 
@@ -57,7 +57,7 @@ CELL_LINES = [
     (r"UM-SCC-47", "UM-SCC-47"),
 ]
 
-MAX_SYMBOL, MAX_ALIAS, MAX_AUTHOR, MAX_CELL = 50, 100, 200, 100
+MAX_SYMBOL, MAX_ALIAS, MAX_CELL = 50, 100, 100
 BATCH = 10_000
 
 csv.field_size_limit(sys.maxsize)
@@ -95,17 +95,6 @@ def taxid(field):
 def mi_code(field):
     m = re.search(r"MI:\d+", field)
     return m.group(0) if m else None
-
-
-def parse_author(text):
-    """'Goehring AS (2003)' -> ('Goehring AS', 2003)"""
-    text = (text or "").strip().strip('"')
-    if not text or text == "-":
-        return None, None
-    m = re.match(r"^(.*?)\s*\((\d{4})\)\s*$", text)
-    if m:
-        return m.group(1)[:MAX_AUTHOR] or None, int(m.group(2))
-    return text[:MAX_AUTHOR], None
 
 
 def parse_pubmed(text):
@@ -282,7 +271,7 @@ def species_of(taxon_id):
     return TAXON_OF.get(taxon_id.strip())
 
 
-def read_sl_file(path, genes, pubs, interactions, types):
+def read_sl_file(path, genes, interactions, types):
     """
     BioGRID SL-Datei (TAB 3.0): alle Zeilen, deren beide Gene zur selben unserer Spezies gehören, als MI:2370
     (die Datei enthält nur diese Art). Steht MI:2370 nicht in INTERACTION_TYPE, wird nichts geladen.
@@ -331,21 +320,16 @@ def read_sl_file(path, genes, pubs, interactions, types):
                 for v in sp.split("|"):
                     if v and v != "-":
                         g["aliases"].add(("UNIPROT", v))
-            pm = parse_pubmed(row[14])
-            if pm:
-                pubs.setdefault(pm, parse_author(row[13]))
             interactions.append({
                 "src": row[0].strip(), "taxon": taxon, "a": (taxon, ka), "b": (taxon, kb), "mi": SL_FILE_TYPE,
-                "pubmed": pm, "throughput": throughput(row[17]), "score": parse_number(row[18]),
+                "pubmed": parse_pubmed(row[14]), "throughput": throughput(row[17]), "score": parse_number(row[18]),
                 "cell": cell_lines(row[20]), "file": "sl",
             })
             s["geladen"] += 1
 
 
-def mitab_interaction(row, taxon, key_a, key_b, mi, file_key, pubs, score=None):
+def mitab_interaction(row, taxon, key_a, key_b, mi, file_key, score=None):
     pm = parse_pubmed(row[8])
-    if pm:
-        pubs.setdefault(pm, parse_author(row[7]))
     src = (mitab_values(row[13], "biogrid:") or [None])[0]
     return {"src": src, "taxon": taxon, "a": key_a, "b": key_b, "mi": mi, "pubmed": pm,
             "throughput": None, "score": score, "cell": None, "file": file_key}
@@ -358,7 +342,7 @@ def mitab_gene_key(row, side, taxon):
     return (mitab_values(row[side], "entrez gene/locuslink:") or [None])[0]
 
 
-def interaction_collector(file_key, genes, pubs, interactions, types):
+def interaction_collector(file_key, genes, interactions, types):
     """
     MITAB-Zeile -> Interaktion, wenn ihre Art in INTERACTION_TYPE steht (seed.sql) und beide Gene zur selben unserer
     Spezies gehören. Welche Arten geladen werden, entscheidet also allein der Seed, nicht dieses Skript.
@@ -389,7 +373,7 @@ def interaction_collector(file_key, genes, pubs, interactions, types):
                 names = mitab_values(row[2 + side], "entrez gene/locuslink:")
                 if names and not g["fallback"]:
                     g["fallback"] = names[0]                # BioGRID-Symbol, falls UniProt keins hat
-        interactions.append(mitab_interaction(row, taxon, (taxon, a), (taxon, b), mi, file_key, pubs,
+        interactions.append(mitab_interaction(row, taxon, (taxon, a), (taxon, b), mi, file_key,
                                               score=parse_score(row[14])))
         s[f"{mi} geladen"] += 1
 
@@ -662,25 +646,25 @@ def main():
     if not types:
         sys.exit("Fehler: INTERACTION_TYPE ist leer (seed.sql ausführen).")
 
-    genes, pubs, interactions = Genes(), {}, []
+    genes, interactions = Genes(), []
 
     log("==> Lese UniProt-Tabelle E. coli ...")
     acc_by_id, acc_by_entrez, uni_info = read_uniprot_ecoli(paths["uniprot"])
     log(f"==> Interaktionsarten laut INTERACTION_TYPE: {', '.join(sorted(types))}")
     log("==> Lese SL-Datei ...")
-    read_sl_file(paths["sl"], genes, pubs, interactions, types)
+    read_sl_file(paths["sl"], genes, interactions, types)
     log("==> Lese Mensch-Organismusdatei (Symbole, Synonyme, Interaktionen), ~1 GB ...")
     human_info = read_mitab_genes(paths["human"], str(HUMAN), "human",
-                                  collect=interaction_collector("human", genes, pubs, interactions, types))
+                                  collect=interaction_collector("human", genes, interactions, types))
     log("==> Lese Ratten-Organismusdatei (Symbole, Interaktionen) ...")
     rat_info = read_mitab_genes(paths["rat"], str(RAT), "rat",
-                                collect=interaction_collector("rat", genes, pubs, interactions, types))
+                                collect=interaction_collector("rat", genes, interactions, types))
     for taxon, info in ((HUMAN, human_info), (RAT, rat_info)):    # für OMA-Proteine ohne Entrez-ID
         for entrez, gi in info.items():
             for v in gi["uniprot"] + gi["refseq"]:
                 genes.add_xref(taxon, entrez, v)
     log("==> Lese E. coli W3110 (Interaktionen) ...")
-    read_mitab_interactions(paths["ecoli"], interaction_collector("ecoli", genes, pubs, interactions, types))
+    read_mitab_interactions(paths["ecoli"], interaction_collector("ecoli", genes, interactions, types))
     interactions = merge_duplicates(interactions)
     log("==> Lese NCBI gene_info der Ratte (Symbole) ...")
     rat_ncbi = read_rat_gene_info(paths["rat_gene_info"])
@@ -706,22 +690,14 @@ def main():
     gene_rows = []
     for gid, g in enumerate(sorted(genes, key=lambda g: (g["taxon"], g["ext_id"])), 1):
         ids[(g["taxon"], g["ext_id"])] = gid
-        gene_rows.append((gid, species[g["taxon"]], g["symbol"], None, g["essential"]))
+        gene_rows.append((gid, species[g["taxon"]], g["symbol"], g["essential"]))
     a_rows = alias_rows(genes, ids)
-
-    # nur Veröffentlichungen, auf die eine Interaktion verweist
-    used = sorted({it["pubmed"] for it in interactions if it["pubmed"] is not None})
-    pub_ids, pub_rows = {}, []
-    for pid, pm in enumerate(used, 1):
-        author, year = pubs[pm]
-        pub_ids[pm] = pid
-        pub_rows.append((pid, pm, author, year))
 
     int_rows = []
     for it in interactions:
         a, b = sorted((ids[it["a"]], ids[it["b"]]))
         int_rows.append((len(int_rows) + 1, species[it["taxon"]], a, b, types[it["mi"]],
-                         pub_ids.get(it["pubmed"]), it["src"], it["throughput"], it["score"], it["cell"]))
+                         it["pubmed"], it["src"], it["throughput"], it["score"], it["cell"]))
 
     orth_rows = []
     for k1, k2, source in sorted(orth):
@@ -731,15 +707,13 @@ def main():
     # --- schreiben ---------------------------------------------------------------------------------------------------
     log("==> Schreibe in die Datenbank (eine Transaktion) ...")
     try:
-        for t in ("orthology", "interaction", "publication", "gene_alias", "gene"):
+        for t in ("orthology", "interaction", "gene_alias", "gene"):
             cur.execute(f"DELETE FROM {t}")
-        insert(cur, "INSERT INTO gene (gene_id, species_id, symbol, full_name, is_essential) "
-                    "VALUES (:1, :2, :3, :4, :5)", gene_rows, "GENE")
+        insert(cur, "INSERT INTO gene (gene_id, species_id, symbol, is_essential) "
+                    "VALUES (:1, :2, :3, :4)", gene_rows, "GENE")
         insert(cur, "INSERT INTO gene_alias (gene_id, alias_type, value) VALUES (:1, :2, :3)", a_rows, "GENE_ALIAS")
-        insert(cur, "INSERT INTO publication (publication_id, pubmed_id, first_author, pub_year) "
-                    "VALUES (:1, :2, :3, :4)", pub_rows, "PUBLICATION")
         insert(cur, "INSERT INTO interaction (interaction_id, species_id, gene_a_id, gene_b_id, type_id, "
-                    "publication_id, source_record_id, throughput, score, cell_line) "
+                    "pubmed_id, source_record_id, throughput, score, cell_line) "
                     "VALUES (:1, :2, :3, :4, :5, :6, :7, :8, :9, :10)", int_rows, "INTERACTION")
         insert(cur, "INSERT INTO orthology (orthology_id, gene_id_1, species_id_1, gene_id_2, species_id_2, source) "
                     "VALUES (:1, :2, :3, :4, :5, :6)", orth_rows, "ORTHOLOGY")
@@ -750,8 +724,7 @@ def main():
         raise
 
     # IDs wurden selbst vergeben -> Identity-Spalten dahinter setzen, damit spätere INSERTs ohne ID nicht kollidieren
-    for table, col in (("gene", "gene_id"), ("publication", "publication_id"),
-                       ("interaction", "interaction_id"), ("orthology", "orthology_id")):
+    for table, col in (("gene", "gene_id"), ("interaction", "interaction_id"), ("orthology", "orthology_id")):
         cur.execute(f"ALTER TABLE {table} MODIFY {col} GENERATED BY DEFAULT ON NULL AS IDENTITY "
                     f"(START WITH LIMIT VALUE)")
     conn.close()

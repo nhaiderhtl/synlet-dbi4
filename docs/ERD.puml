@@ -22,7 +22,6 @@ package "Stammdaten" {
     * species_id : NUMBER <<PK>>
     --
     * ncbi_taxon_id : NUMBER <<UK>>
-    * scientific_name : VARCHAR2(200)
     common_name : VARCHAR2(100)
   }
 
@@ -31,7 +30,6 @@ package "Stammdaten" {
     --
     * species_id : NUMBER <<FK>>
     * symbol : VARCHAR2(50)
-    full_name : VARCHAR2(400)
     is_essential : CHAR(1)
     ..
     UK (gene_id, species_id)
@@ -59,14 +57,6 @@ package "Belege" {
     CHECK counts_as_sl IN ('Y','N')
   }
 
-  entity PUBLICATION {
-    * publication_id : NUMBER <<PK>>
-    --
-    pubmed_id : NUMBER <<UK>>
-    first_author : VARCHAR2(200)
-    pub_year : NUMBER(4)
-  }
-
   entity INTERACTION {
     * interaction_id : NUMBER <<PK>>
     --
@@ -74,7 +64,7 @@ package "Belege" {
     * gene_a_id : NUMBER <<FK>>
     * gene_b_id : NUMBER <<FK>>
     * type_id : NUMBER <<FK>>
-    publication_id : NUMBER <<FK>>
+    pubmed_id : NUMBER
     source_record_id : VARCHAR2(50) <<UK>>
     throughput : VARCHAR2(3)
     score : NUMBER
@@ -115,7 +105,6 @@ SPECIES ||--o{ INTERACTION : "gemessen in"
 GENE ||--o{ INTERACTION : "Gen A"
 GENE ||--o{ INTERACTION : "Gen B"
 INTERACTION_TYPE ||--o{ INTERACTION : Art
-PUBLICATION |o--o{ INTERACTION : "veröffentlicht in"
 
 GENE ||--o{ ORTHOLOGY : "Gen 1"
 GENE ||--o{ ORTHOLOGY : "Gen 2"

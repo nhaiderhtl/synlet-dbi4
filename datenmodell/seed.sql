@@ -3,9 +3,9 @@
 -- =====================================================================================================================
 
 -- Spezies, die geladen werden. Weitere Spezies brauchen nur eine weitere Zeile.
-INSERT INTO species (ncbi_taxon_id, scientific_name, common_name) VALUES (9606,  'Homo sapiens',          'Mensch');
-INSERT INTO species (ncbi_taxon_id, scientific_name, common_name) VALUES (10116, 'Rattus norvegicus',     'Ratte');
-INSERT INTO species (ncbi_taxon_id, scientific_name, common_name) VALUES (83333, 'Escherichia coli K-12', 'E. coli');
+INSERT INTO species (ncbi_taxon_id, common_name) VALUES (9606,  'Mensch');
+INSERT INTO species (ncbi_taxon_id, common_name) VALUES (10116, 'Ratte');
+INSERT INTO species (ncbi_taxon_id, common_name) VALUES (83333, 'E. coli');
 
 -- Interaktionsarten, die als SL zählen. Namen wie in BioGRID.
 -- MI:2373 zählt nur bis Score -20 (siehe docs/ERD.md, "Offene Punkte").

@@ -8,7 +8,7 @@ Eine Krebsforscherin hat eine Patientin mit einem mutierten Gen X und sucht **sy
 zusätzliches Ausschalten nur die Tumorzellen tötet. Unsere Aufgabe war ein ERD, eine relationale Datenbank mit den
 vorgegebenen Daten (mindestens 3 Organismen inkl. Mensch) und die nötigen Abfragen.
 
-**Ergebnis:** Eine Oracle-Datenbank mit 7 Tabellen für beliebige Spezies, geladen mit Mensch, Ratte und *E. coli* K-12.
+**Ergebnis:** Eine Oracle-Datenbank mit 6 Tabellen für beliebige Spezies, geladen mit Mensch, Ratte und *E. coli* K-12.
 Die Funktion `get_sl_partners` liefert für ein menschliches Gen (Symbol, Synonym oder ID) die SL-Partner mit einer
 Wahrscheinlichkeit, die angibt, wie viele Spezies das Paar stützen:
 
@@ -73,7 +73,7 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](../datenmodell/ddl.sql), [`test_constraints.sql`](../datenmodell/test_constraints.sql) |
 | Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](../datenmodell/load.py) |
 | Welche Interaktionsarten geladen werden, bestimmt allein `INTERACTION_TYPE` (Seed), für alle Spezies | eine neue Art braucht nur ein `INSERT`, kein Ändern von `load.py`; jede Spezies wird gleich behandelt | `load.py`, `interaction_collector` |
-| Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `queries.sql` Nr. 4b |
+| Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `v_sl_pair` filtert erst bei der Auswertung |
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
 | Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](../datenmodell/sl_api.sql) |
 | SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](../install.sh) |
@@ -100,7 +100,8 @@ Untersucht haben wir:
 
 ## 5. Ergebnisse
 
-Alle Zahlen stammen aus [`datenmodell/queries.sql`](../datenmodell/queries.sql); dort steht unter jeder Abfrage das Ergebnis.
+Die Zahlen stammen aus [`datenmodell/queries.sql`](../datenmodell/queries.sql) (dort steht unter jeder Abfrage das
+Ergebnis) und aus [`datenmodell/test_load.sql`](../datenmodell/test_load.sql), das sie bei jedem Lauf nachprüft.
 
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
@@ -114,7 +115,7 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](../datenmodell/queries.sql);
 - **Ratte:** 1.858 der 1.954 menschlichen SL-Gene haben ein Ratten-Ortholog (mit OMA allein 1.770). **2.383 der
   2.556 Paare** haben eindeutige (1:1) Orthologe und wären im Tiermodell testbar (mit OMA allein 812), darunter die
   Paare der Köder-Gene **KRAS** (714) und **CSK** (646). Wo OMA und NCBI beide ein Ortholog nennen, stimmen sie fast
-  immer überein; bei 83 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`queries.sql` Nr. 2b, 2c).
+  immer überein; bei 83 Genen nennt OMA eine Genkopie und NCBI das gleichnamige Gen (`ORTHOLOGY.source` hält beide Quellen auseinander).
 - ***E. coli* → Mensch:** **1.580 menschliche Genpaare** sind über Orthologe von einem *E. coli*-SL-Paar gestützt; keines
   davon ist beim Menschen als SL bekannt. Das sind **neue Hypothesen**, 1.260 davon mit zwei nicht essentiellen Genen.
   Viele entstehen über Genfamilien des Stoffwechsels (z.B. Enoyl-CoA-Hydratasen AUH, ECHDC2, ECH1).

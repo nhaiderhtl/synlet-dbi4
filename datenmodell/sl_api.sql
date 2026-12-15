@@ -161,7 +161,7 @@ BEGIN
         -- menschliche SL-Messungen, aus Sicht des gesuchten Gens (beide Richtungen des ungerichteten Paares)
         evidence AS (
             SELECT i.gene_a_id AS query_gene_id, i.gene_b_id AS target_gene_id, i.throughput, i.score,
-                   i.publication_id, i.cell_line
+                   i.pubmed_id, i.cell_line
             FROM   interaction i
             JOIN   interaction_type t ON t.type_id = i.type_id
             JOIN   species s          ON s.species_id = i.species_id
@@ -171,7 +171,7 @@ BEGIN
             AND    i.gene_a_id IN (SELECT gene_id FROM query_gene)
             UNION ALL
             SELECT i.gene_b_id, i.gene_a_id, i.throughput, i.score,
-                   i.publication_id, i.cell_line
+                   i.pubmed_id, i.cell_line
             FROM   interaction i
             JOIN   interaction_type t ON t.type_id = i.type_id
             JOIN   species s          ON s.species_id = i.species_id
@@ -192,7 +192,7 @@ BEGIN
                    COUNT(CASE WHEN e.throughput = 'HTP' THEN 1 END) AS n_htp,
                    COUNT(CASE WHEN e.throughput = 'LTP' THEN 1 END) AS n_ltp,
                    COUNT(*)                                         AS n_interactions,
-                   COUNT(DISTINCT e.publication_id)                 AS n_publications,
+                   COUNT(DISTINCT e.pubmed_id)                      AS n_publications,
                    MIN(e.score)                                     AS best_score,
                    gt.is_essential                                  AS target_essential
             FROM   evidence e

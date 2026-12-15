@@ -103,11 +103,6 @@ class MitabFieldTest(unittest.TestCase):
         self.assertEqual(ld.parse_pubmed(ECOLI_ROW[8]), 21685956)
         self.assertEqual(ld.parse_pubmed("PUBMED:27453043"), 27453043)
         self.assertIsNone(ld.parse_pubmed("DOI:10.1000/xyz"))
-        self.assertEqual(ld.parse_author(ECOLI_ROW[7]), ("Babu M", 2011))
-        self.assertEqual(ld.parse_author("Srivas R (2016)"), ("Srivas R", 2016))
-        self.assertEqual(ld.parse_author("Babu M"), ("Babu M", None))
-        self.assertEqual(ld.parse_author(""), (None, None))
-        self.assertEqual(ld.parse_author("-"), (None, None))
 
     def test_species_of(self):
         for strain in ("83333", "316407", "511145"):          # E. coli K-12, W3110 (BioGRID), MG1655
@@ -245,10 +240,10 @@ class FinishGenesTest(unittest.TestCase):
 class InteractionCollectorTest(unittest.TestCase):
     def setUp(self):
         ld.stats.clear()
-        self.genes, self.pubs, self.interactions = ld.Genes(), {}, []
+        self.genes, self.interactions = ld.Genes(), []
 
     def collect(self, row, types, file_key="human"):
-        ld.interaction_collector(file_key, self.genes, self.pubs, self.interactions, types)(row)
+        ld.interaction_collector(file_key, self.genes, self.interactions, types)(row)
 
     def test_type_in_seed_is_loaded(self):
         self.collect(HUMAN_ROW, {"MI:2373": 3})
@@ -256,7 +251,7 @@ class InteractionCollectorTest(unittest.TestCase):
         self.assertEqual((it["src"], it["taxon"], it["a"], it["b"], it["mi"]),
                          ("2538532", HUMAN, (HUMAN, "2683"), (HUMAN, "8703"), "MI:2373"))
         self.assertAlmostEqual(it["score"], -24.621)
-        self.assertEqual(self.pubs, {28319085: ("Han K", 2017)})
+        self.assertEqual(it["pubmed"], 28319085)
         self.assertEqual(len(self.genes), 2)
         self.assertEqual(ld.stats["human"]["MI:2373 geladen"], 1)
 
@@ -319,12 +314,12 @@ class SlFileTest(TempFiles):
         return self.file("sl.tsv", ["\t".join(r) for r in (SL_HEADER, SL_ROW, yeast, self_pair)])
 
     def test_reads_human_row(self):
-        genes, pubs, interactions = ld.Genes(), {}, []
-        ld.read_sl_file(self.sl_file(), genes, pubs, interactions, {"MI:2370": 1})
+        genes, interactions = ld.Genes(), []
+        ld.read_sl_file(self.sl_file(), genes, interactions, {"MI:2370": 1})
         it, = interactions
         self.assertEqual((it["src"], it["a"], it["b"], it["mi"], it["throughput"], it["cell"], it["score"]),
                          ("2342182", (HUMAN, "142"), (HUMAN, "672"), "MI:2370", "HTP", "HeLa", None))
-        self.assertEqual(pubs, {27453043: ("Srivas R", 2016)})
+        self.assertEqual(it["pubmed"], 27453043)
         brca1 = genes.get(HUMAN, "672")
         self.assertEqual(brca1["symbol"], "BRCA1")
         self.assertTrue({("SYNONYM", "FANCS"), ("UNIPROT", "P38398")} <= brca1["aliases"])
@@ -335,7 +330,7 @@ class SlFileTest(TempFiles):
 
     def test_skipped_without_mi2370_in_seed(self):
         interactions = []
-        ld.read_sl_file(self.sl_file(), ld.Genes(), {}, interactions, {"MI:2373": 3})
+        ld.read_sl_file(self.sl_file(), ld.Genes(), interactions, {"MI:2373": 3})
         self.assertEqual(interactions, [])
 
 
