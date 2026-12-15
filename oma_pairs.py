@@ -16,6 +16,7 @@ row per Entrez combination is written, so the Entrez columns can be joined on di
 Entrez ID are kept with an empty Entrez column.
 
 Usage:  python3 oma_pairs.py OUT_DIR HUMAN RATNO ECOLI      (first genome = species 1, paired with each of the rest)
+        python3 oma_pairs.py OUT_DIR --version-only         (only write OMA-VERSION.txt, download nothing else)
 
 Only the Python standard library is used.
 """
@@ -158,9 +159,15 @@ def write_version(out_dir):
 
 
 def main():
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    # The pairs were downloaded before write_version() existed, so install.sh can ask for the release alone.
+    if len(args) == 2 and args[1] == "--version-only":
+        os.makedirs(args[0], exist_ok=True)
+        write_version(args[0])
+        return
+    if len(args) < 3:
         sys.exit(__doc__)
-    out_dir, base, others = sys.argv[1], sys.argv[2], sys.argv[3:]
+    out_dir, base, others = args[0], args[1], args[2:]
     os.makedirs(out_dir, exist_ok=True)
     write_version(out_dir)
     with tempfile.TemporaryDirectory() as tmp_dir:

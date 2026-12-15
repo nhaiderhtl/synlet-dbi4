@@ -53,6 +53,7 @@ ORGANISM_PATTERNS=(
 OMA_DIR="OMA-Orthology"
 OMA_BASE_GENOME="HUMAN"
 OMA_OTHER_GENOMES=(RATNO ECOLI)
+OMA_VERSION_FILE="OMA-VERSION.txt"      # OMA has no versioned download: oma_pairs.py records the release here
 
 ESSENTIAL_URL="https://snap.stanford.edu/biodata/datasets/10033/files/G-HumanEssential.tsv.gz"
 ESSENTIAL_DIR="Essentiality"
@@ -145,6 +146,11 @@ for g in "${OMA_OTHER_GENOMES[@]}"; do
 done
 if [[ $FORCE -eq 0 && $oma_done -eq 1 ]]; then
     echo "==> OMA orthology: already present in $OMA_DIR/ (use --force to re-download)"
+    # The pairs may predate the release file; fetch it alone instead of downloading all pairs again.
+    if [[ ! -f "$OMA_DIR/$OMA_VERSION_FILE" ]]; then
+        echo "==> $OMA_VERSION_FILE is missing, asking the OMA API for the release ..."
+        python3 -I oma_pairs.py "$OMA_DIR" --version-only
+    fi
 else
     python3 -I oma_pairs.py "$OMA_DIR" "$OMA_BASE_GENOME" "${OMA_OTHER_GENOMES[@]}"
 fi
