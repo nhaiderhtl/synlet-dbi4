@@ -27,7 +27,7 @@ PARP1 ist der bekannte klinische Partner von BRCA1 (PARP-Hemmer bei BRCA-mutiert
 
 ## 2. Datenquellen
 
-Alle Rohdaten lädt [`install.sh`](install.sh); sie sind zu groß für Git (~1,1 GB) und nicht im ZIP.
+Alle Rohdaten lädt [`install.sh`](../install.sh); sie sind zu groß für Git (~1,1 GB) und nicht im ZIP.
 
 | Quelle | Version | Inhalt | Gen-ID |
 |---|---|---|---|
@@ -46,7 +46,7 @@ deshalb steht das Datum des Downloads in `NCBI-VERSION.txt`. `load.py --no-ncbi`
 ## 3. Annahmen
 
 Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahmen“) und
-[`datenmodell/ERD.md`](datenmodell/ERD.md) („Offene Punkte“).
+[`datenmodell/ERD.md`](ERD.md) („Offene Punkte“).
 
 - **Was zählt als SL:** *Synthetic Lethality* (MI:2370), *Synthetic Growth Defect* (MI:2369) und eine **negative
   genetische Interaktion (MI:2373) mit Score ≤ −20**, bei jeder Spezies (so steht es im Seed). *E. coli* hat nur
@@ -66,19 +66,19 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 
 | Entscheidung | Begründung | Details |
 |---|---|---|
-| Spezies sind Datenzeilen, nicht fest eingebaut | eine neue Spezies braucht nur `INSERT`s | [ERD.md](datenmodell/ERD.md), Designprinzip 1 |
+| Spezies sind Datenzeilen, nicht fest eingebaut | eine neue Spezies braucht nur `INSERT`s | [ERD.md](ERD.md), Designprinzip 1 |
 | Gene über interne IDs, externe IDs und Synonyme in `GENE_ALIAS` | Abgleich über Entrez, UniProt und OMA; `H13` findet `HM13` | ERD.md, Prinzip 2 |
 | Nur Rohdaten speichern, Ergebnis in Views berechnen | Wahrscheinlichkeit immer aktuell und nachvollziehbar | ERD.md, Prinzip 3 |
 | Wahrscheinlichkeit = stützende Spezies / alle Spezies, keine Gewichte | einfach und erklärbar | ERD.md, „Wie die Wahrscheinlichkeit entsteht“ |
-| Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](datenmodell/ddl.sql), [`test_constraints.sql`](datenmodell/test_constraints.sql) |
-| Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](datenmodell/load.py) |
+| Integrität nur über Constraints (zusammengesetzte Fremdschlüssel, CHECKs), keine Trigger | die Datenbank weist ungültige Daten selbst ab | [`ddl.sql`](../datenmodell/ddl.sql), [`test_constraints.sql`](../datenmodell/test_constraints.sql) |
+| Laden mit Python (`python-oracledb`), alles in einer Transaktion | Parsen der MITAB-Felder ist in Python einfach; bei einem Fehler bleibt der alte Stand | [`load.py`](../datenmodell/load.py) |
 | Welche Interaktionsarten geladen werden, bestimmt allein `INTERACTION_TYPE` (Seed), für alle Spezies | eine neue Art braucht nur ein `INSERT`, kein Ändern von `load.py`; jede Spezies wird gleich behandelt | `load.py`, `interaction_collector` |
 | Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `queries.sql` Nr. 4b |
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
-| Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](datenmodell/sl_api.sql) |
-| SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](install.sh) |
+| Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](../datenmodell/sl_api.sql) |
+| SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`install.sh`](../install.sh) |
 | NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 603 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.119 | „Ratten-Orthologe: untersuchte Wege“ unten |
-| Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](datenmodell/views.sql) |
+| Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](../datenmodell/views.sql) |
 | OMA-Proteine ohne Entrez-ID über ihre UniProt-/RefSeq-ID dem BioGRID-Gen zuordnen (nur bei genau einem Treffer) | OMA führt oft eine Isoform ohne Entrez-ID als Haupt-Isoform; so bleiben 1.086 Ratten- und 54 *E. coli*-Zeilen erhalten (z.B. HSP90AB1 ↔ htpG) | `load.py`, `Genes.by_xref` |
 | OMA-Zeilen mit Ratten-Gen ohne Entrez-ID überspringen, wenn NCBI das menschliche Gen kennt | sonst stünde dasselbe Ratten-Gen zweimal in GENE (einmal über die OMA-ID, einmal über Entrez) | `load.py` |
 
@@ -100,7 +100,7 @@ Untersucht haben wir:
 
 ## 5. Ergebnisse
 
-Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); dort steht unter jeder Abfrage das Ergebnis.
+Alle Zahlen stammen aus [`datenmodell/queries.sql`](../datenmodell/queries.sql); dort steht unter jeder Abfrage das Ergebnis.
 
 | | Mensch | Ratte | *E. coli* |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Alle Zahlen stammen aus [`datenmodell/queries.sql`](datenmodell/queries.sql); do
 
 ## 6. Bedienung
 
-Siehe [`README.md`](README.md), Abschnitte „Datenbank starten“ und „Daten laden und abfragen“. Kurzfassung:
+Siehe [`README.md`](../README.md), Abschnitte „Datenbank starten“ und „Daten laden und abfragen“. Kurzfassung:
 
 ```
 ./install.sh                                   # Rohdaten

@@ -3,7 +3,7 @@
 ## Ziel der Übung
 
 Ein **Datenmodell in Oracle SQL**, das SL-Daten **beliebiger Spezies** verwalten kann. Geladen werden davon nur unsere
-zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`datenmodell/ERD.md`](datenmodell/ERD.md).
+zugeteilten Spezies: Mensch, Ratte, *E. coli* K-12. Das Modell steht in [`datenmodell/ERD.md`](ERD.md).
 
 **Konkretes Ausgabeziel:** Für ein im Tumor **mutiertes menschliches Gen** (z.B. `H13`) liefert eine Abfrage die
 **Liste menschlicher SL-Partner, die man ausschalten könnte**, jeweils mit **Wahrscheinlichkeit**. Die
@@ -120,9 +120,10 @@ Aus den OMA-Dateien eine saubere Tabelle machen: `gen_mensch (Entrez) | gen_ziel
   Verwandte (z.B. *recA* ↔ *RAD51* steht nicht drin). Wenn zu wenig übrig bleibt, kann eggNOG als zweite Quelle dienen.
 - Ein Beispiel, warum Namen täuschen: Das echte *E. coli*-Ortholog von menschlichem *ADA* heißt **`add`**, nicht `ada`.
 
-## Schritt 4: Gen-Mapping-Tabelle → `analysis/results/gen_mapping.csv`
+## Schritt 4: Gen-Mapping-Tabelle → `v_orthology` + `queries.sql` Nr. 2
 
-Eine Zeile pro menschlichem Gen, das in einem SL-Paar vorkommt:
+Ursprünglich als CSV geplant, jetzt als View berechnet. Eine Zeile pro menschlichem Gen, das in einem
+SL-Paar vorkommt:
 
 | Spalte | Beispiel |
 |---|---|
@@ -136,7 +137,7 @@ Eine Zeile pro menschlichem Gen, das in einem SL-Paar vorkommt:
 Erste Zahlen: Von den 1.954 menschlichen SL-Genen haben **1.681** ein Ratten-Ortholog in OMA, nur **65** ein
 *E. coli*-Ortholog. **433** gelten als essentiell.
 
-## Schritt 5: Paar-Mapping-Tabelle → `analysis/results/paar_mapping.csv`
+## Schritt 5: Paar-Mapping-Tabelle → `v_sl_support` + `queries.sql` Nr. 3 bis 5
 
 Das ist die eigentliche Antwort auf die Frage „welche Gene passen wie?“. Eine Zeile pro Genpaar, in **beiden Richtungen**:
 

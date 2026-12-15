@@ -40,15 +40,15 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 
 | Skript | Macht |
 |---|---|
-| [`ddl.sql`](ddl.sql) | löscht die 7 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
-| [`seed.sql`](seed.sql) | Referenzdaten: Mensch, Ratte, *E. coli* K-12; MI:2370 (SL), MI:2369 (synthetic growth defect) und MI:2373 (negativ genetisch, `score_max = −20`) |
-| [`test_constraints.sql`](test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
-| [`load.py`](load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
-| [`views.sql`](views.sql) | die 5 Views (siehe unten) |
-| [`sl_api.sql`](sl_api.sql) | Funktionen `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
-| [`test_load.sql`](test_load.sql) | optional: prüft geladene Daten, Views und beide Funktionen (`PASS`/`FAIL`) |
-| [`test_load_unit.py`](test_load_unit.py) | Python-Unit-Tests für `load.py` (Parser, Abgleich, Lese-Funktionen), ohne Datenbank |
-| [`queries.sql`](queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |
+| [`ddl.sql`](../datenmodell/ddl.sql) | löscht die 7 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
+| [`seed.sql`](../datenmodell/seed.sql) | Referenzdaten: Mensch, Ratte, *E. coli* K-12; MI:2370 (SL), MI:2369 (synthetic growth defect) und MI:2373 (negativ genetisch, `score_max = −20`) |
+| [`test_constraints.sql`](../datenmodell/test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
+| [`load.py`](../datenmodell/load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
+| [`views.sql`](../datenmodell/views.sql) | die 5 Views (siehe unten) |
+| [`sl_api.sql`](../datenmodell/sl_api.sql) | Funktionen `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
+| [`test_load.sql`](../datenmodell/test_load.sql) | optional: prüft geladene Daten, Views und beide Funktionen (`PASS`/`FAIL`) |
+| [`test_load_unit.py`](../datenmodell/test_load_unit.py) | Python-Unit-Tests für `load.py` (Parser, Abgleich, Lese-Funktionen), ohne Datenbank |
+| [`queries.sql`](../datenmodell/queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |
 
 Die Datenbank selbst läuft in Docker ([`docker-compose.yml`](../docker-compose.yml), siehe README).
 

@@ -4,7 +4,7 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 
 ## Datenmodell (Oracle SQL), Ziel: mutiertes Gen → SL-Ziele mit Wahrscheinlichkeit
 
-- [x] ERD, generisch für jede Spezies, 7 Tabellen (`datenmodell/ERD.md`, `datenmodell/ERD.puml`)
+- [x] ERD, generisch für jede Spezies, 7 Tabellen (`ERD.md`, `ERD.puml`)
 - [ ] ERD im Team besprechen (Nenner der Wahrscheinlichkeit, `score_max` für *E. coli*)
 - [x] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle: `datenmodell/ddl.sql`, `seed.sql`, `test_constraints.sql`
 - [x] Lade-Skript: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12): `datenmodell/load.py`
@@ -28,18 +28,17 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 
 ## Analyse
 
-- [x] Schritt 1–2 (Daten einlesen, SL pro Spezies): `analysis/synthetic_lethality_analyse.ipynb`, Abschnitte 1–6
+- [x] Schritt 1–2 (Daten einlesen, SL pro Spezies): in `load.py` und `queries.sql` Nr. 1
 - [x] Schritt 1: *E. coli*-Gene über UniProt-Accession statt Symbol führen (in `load.py`)
 - [x] Schritt 3: Orthologie-Tabelle aus OMA aufbereiten (in `load.py`; Ortholog-Typ über `v_orthology.n_orthologs`)
 - [x] ~~Schritt 4/5: `gen_mapping.csv`, `paar_mapping.csv`~~ ersetzt durch die Views und `queries.sql` (Nr. 2–5)
 - [x] Schritt 6: Kategorien (`queries.sql` Nr. 3 neue Hypothese, Nr. 4 konserviert/E. coli-Status, Nr. 5 Ratte
       testbar), bekannte Paare (Nr. 7)
 - [x] Ratten-Orthologe, die OMA verliert (CSK, FBXW7) oder nicht hat (KRAS): über NCBI Orthologs ergänzt
-      (603 → 2.119 abbildbare SL-Paare, `openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/`)
+      (603 → 2.119 abbildbare SL-Paare, Begründung in `DOKUMENTATION.md`, „Ratten-Orthologe: untersuchte Wege“)
 - [x] Ratten-Symbole aus NCBI gene_info (Kras statt Q66MH4)
-- [ ] (nur falls NCBI nicht erlaubt ist) OMA-Isoformen über die OMA-API retten (Weg A in
-      `openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md`); würde auch 91 *E. coli*-Zeilen retten
-- [ ] (optional) Abschnitt 7/8 des Notebooks auf die Datenbank umstellen, HTML-Bericht neu erzeugen
+- [ ] (nur falls NCBI nicht erlaubt ist) OMA-Isoformen über die OMA-API retten (Weg A in `DOKUMENTATION.md`,
+      „Ratten-Orthologe: untersuchte Wege“); würde auch 91 *E. coli*-Zeilen retten
 
 ## Optional
 

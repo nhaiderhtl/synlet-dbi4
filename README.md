@@ -69,20 +69,20 @@ SELECT * FROM TABLE(get_sl_partners_ranked('BRCA1'));   -- dieselben nach Eviden
 ```
 
 Weitere Auswertungen: [`datenmodell/queries.sql`](datenmodell/queries.sql). Annahmen, Entscheidungen und Ergebnisse:
-[`DOKUMENTATION.md`](DOKUMENTATION.md). Abgabe-ZIP: `./package.sh`.
+[`docs/DOKUMENTATION.md`](docs/DOKUMENTATION.md). Abgabe-ZIP: `./package.sh`.
 
 ## Überblick
 
+Code liegt im Projektordner und in `datenmodell/`, alle Texte in [`docs/`](docs/DOKUMENTATION.md).
+
 | Datei / Ordner | Inhalt |
 |---|---|
-| [`DOKUMENTATION.md`](DOKUMENTATION.md) | Projekt-Dokumentation: Datenquellen, Annahmen, Entscheidungen, Ergebnisse, Verantwortlichkeiten |
-| [`datenmodell/`](datenmodell/ERD.md) | Datenmodell für Oracle SQL: `ERD.md` (Erklärung + Mermaid), `ERD.puml` (PlantUML), Skripte [`ddl.sql`](datenmodell/ddl.sql), [`seed.sql`](datenmodell/seed.sql), [`test_constraints.sql`](datenmodell/test_constraints.sql), [`load.py`](datenmodell/load.py), [`views.sql`](datenmodell/views.sql), [`sl_api.sql`](datenmodell/sl_api.sql), [`test_load.sql`](datenmodell/test_load.sql), [`test_load_unit.py`](datenmodell/test_load_unit.py), [`queries.sql`](datenmodell/queries.sql) |
-| [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zur Gen-Mapping-Tabelle |
-| [`TODO.md`](TODO.md) | was erledigt ist und was noch fehlt |
-| [`analysis/`](analysis/README.md) | Notebook, HTML-Bericht und Ergebnistabellen |
-| `install.sh`, `clean.sh` | Daten laden / löschen |
+| `install.sh`, `clean.sh` | Rohdaten laden / löschen (`oma_pairs.py` holt die OMA-Orthologe) |
 | `docker-compose.yml`, `.env.example` | Oracle-Datenbank in Docker, Vorlage für die Verbindungsdaten |
+| [`datenmodell/`](datenmodell/ddl.sql) | [`ddl.sql`](datenmodell/ddl.sql), [`seed.sql`](datenmodell/seed.sql), [`load.py`](datenmodell/load.py), [`views.sql`](datenmodell/views.sql), [`sl_api.sql`](datenmodell/sl_api.sql), [`queries.sql`](datenmodell/queries.sql) und die Tests [`test_constraints.sql`](datenmodell/test_constraints.sql), [`test_load.sql`](datenmodell/test_load.sql), [`test_load_unit.py`](datenmodell/test_load_unit.py) |
 | `package.sh` | baut das Abgabe-ZIP aus den committeten Dateien (ohne Rohdaten) |
-| `oma_pairs.py` | lädt Orthologe aus OMA (wird von `install.sh` aufgerufen) |
-| `analyze_csv.py` | Spalten-Profil für die großen BioGRID-Dateien (`python3 analyze_csv.py DATEI`) |
-| `questions.md`, `notes.md` | offene Fragen und Notizen |
+| [`docs/DOKUMENTATION.md`](docs/DOKUMENTATION.md) | Projekt-Dokumentation: Datenquellen, Annahmen, Entscheidungen, Ergebnisse, Verantwortlichkeiten |
+| [`docs/ERD.md`](docs/ERD.md) | Datenmodell erklärt (Mermaid), dazu [`docs/ERD.puml`](docs/ERD.puml) als PlantUML |
+| [`docs/ARBEITSABLAUF.md`](docs/ARBEITSABLAUF.md) | Ziel der Übung und Ablauf von den Rohdaten bis zum Mapping |
+| [`docs/TODO.md`](docs/TODO.md), [`docs/questions.md`](docs/questions.md) | Stand der Arbeit, offene Fragen |
+| [`docs/reports/`](docs/reports/) | Protokolle der Testläufe |

@@ -8,7 +8,7 @@ INSERT INTO species (ncbi_taxon_id, scientific_name, common_name) VALUES (10116,
 INSERT INTO species (ncbi_taxon_id, scientific_name, common_name) VALUES (83333, 'Escherichia coli K-12', 'E. coli');
 
 -- Interaktionsarten, die als SL zählen. Namen wie in BioGRID.
--- MI:2373 zählt nur bis Score -20 (siehe ERD.md, "Offene Punkte").
+-- MI:2373 zählt nur bis Score -20 (siehe docs/ERD.md, "Offene Punkte").
 INSERT INTO interaction_type (psi_mi_code, name, counts_as_sl, score_max)
     VALUES ('MI:2370', 'synthetic lethality (sensu biogrid)', 'Y', NULL);
 INSERT INTO interaction_type (psi_mi_code, name, counts_as_sl, score_max)

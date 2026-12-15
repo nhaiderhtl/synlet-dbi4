@@ -1,5 +1,5 @@
 -- =====================================================================================================================
--- SynLet: Views. Berechnen das Ergebnis aus den Rohdaten (ERD.md, Abschnitt "Views"). Speichern nichts.
+-- SynLet: Views. Berechnen das Ergebnis aus den Rohdaten (docs/ERD.md, Abschnitt "Views"). Speichern nichts.
 --
 -- Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
 -- Wiederholbar: CREATE OR REPLACE.

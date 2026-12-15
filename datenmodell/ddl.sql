@@ -5,7 +5,7 @@
 --          Die Rohdaten liegen als Dateien vor (install.sh) und werden danach neu geladen.
 --
 -- Reihenfolge:  ddl.sql  ->  seed.sql  ->  (optional) test_constraints.sql
--- Modell:       datenmodell/ERD.md, datenmodell/ERD.puml
+-- Modell:       docs/ERD.md, docs/ERD.puml
 --
 -- Namenskonvention: pk_<tabelle>, fk_<tabelle>_<ziel/rolle>, uk_<tabelle>_<spalten>, ck_<tabelle>_<regel>,
 --                   ix_<tabelle>_<spalten>

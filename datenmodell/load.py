@@ -4,8 +4,7 @@ SynLet: Rohdaten (./install.sh) -> Oracle-Tabellen GENE, GENE_ALIAS, PUBLICATION
 
 Reihenfolge:  ddl.sql -> seed.sql -> load.py -> views.sql -> sl_api.sql -> (optional) test_load.sql
 
-Ablauf (siehe openspec/changes/archive/2026-12-09-load-data-and-views/design.md, D1-D7, und
-openspec/changes/archive/2026-12-09-add-ncbi-rat-orthologs/design.md für die NCBI-Orthologe):
+Ablauf (Begründungen in docs/DOKUMENTATION.md, Abschnitt „Entscheidungen“):
   1. prüfen, ob alle Rohdateien da sind (sonst Abbruch, bevor etwas geschrieben wird)
   2. alle Dateien lesen und im Speicher abgleichen (Gene über Entrez bzw. UniProt, nie über Namen)
   3. in EINER Transaktion: alte Daten löschen (DELETE), alles neu einfügen, COMMIT; bei Fehler ROLLBACK
@@ -48,7 +47,7 @@ HUMAN, RAT, ECOLI = 9606, 10116, 83333          # NCBI-Taxonomie wie in seed.sql
 TAXON_OF = {str(HUMAN): HUMAN, str(RAT): RAT, str(ECOLI): ECOLI, "316407": ECOLI, "511145": ECOLI}
 SL_FILE_TYPE = "MI:2370"                         # die SL-Datei enthält nur "Synthetic Lethality"
 
-# Zelllinien in der Spalte "Qualifications" der SL-Datei (gleiche Liste wie im Notebook, Abschnitt 4.3)
+# Zelllinien in der Spalte "Qualifications" der SL-Datei
 CELL_LINES = [
     (r"T47D", "T47D"),
     (r"HELA", "HeLa"),

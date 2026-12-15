@@ -31,8 +31,6 @@ ID-Mapping/
 # =========================================================================
 *.log
 *.tmp
-# JSON reports from: python3 analyze_csv.py FILE --json report.json
-*report*.json
 
 # Submission zip (built by ./package.sh)
 synlet-dbi4-abgabe.zip
@@ -44,7 +42,6 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-.ipynb_checkpoints/
 
 # =========================================================================
 #  IDEs / editors
