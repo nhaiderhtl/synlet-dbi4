@@ -50,7 +50,7 @@ Verbindungsdaten (`ORACLE_DSN`, `APP_USER`, `APP_USER_PASSWORD`) kommen aus ders
 ```bash
 .venv/bin/python load/load.py     # Rohdaten -> Tabellen (~35 s, wiederholbar: erneut ~70 s; --no-ncbi = nur OMA)
 sql api/views.sql                 # die 5 Views
-sql api/sl_api.sql                # Funktionen get_sl_partners und get_sl_partners_ranked
+sql api/sl_api.sql                # Paket sl_api: get_sl_partners und get_sl_partners_ranked
 sql tests/test_load.sql           # optional: prüft Daten, Views und Funktionen, muss nur PASS ausgeben
 ```
 
@@ -65,8 +65,8 @@ Unit-Tests für `load.py` (ohne Datenbank und ohne Rohdaten, < 1 s):
 - Orthologe kommen aus OMA und für die Ratte zusätzlich aus NCBI; die Herkunft steht in `ORTHOLOGY.source`.
 
 ```sql
-SELECT * FROM TABLE(get_sl_partners('BRCA1'));          -- Patientin mit mutiertem BRCA1: SL-Partner
-SELECT * FROM TABLE(get_sl_partners_ranked('BRCA1'));   -- dieselben nach Evidenz beim Menschen sortiert
+SELECT * FROM TABLE(sl_api.get_sl_partners('BRCA1'));          -- Patientin mit mutiertem BRCA1: SL-Partner
+SELECT * FROM TABLE(sl_api.get_sl_partners_ranked('BRCA1'));   -- dieselben nach Evidenz beim Menschen sortiert
 ```
 
 Die Abfragen zum Ziel der Übung: [`sql/queries/queries.sql`](sql/queries/queries.sql). Annahmen, Entscheidungen
@@ -82,7 +82,7 @@ Jeder Ordner hat genau eine Aufgabe; die Reihenfolge unten ist auch die Reihenfo
 | `docker-compose.yml`, `.env.example` | die Oracle-Datenbank in Docker und die Vorlage für die Verbindungsdaten |
 | [`sql/schema/`](sql/schema/ddl.sql) | das Datenmodell: [`ddl.sql`](sql/schema/ddl.sql) (6 Tabellen), [`seed.sql`](sql/schema/seed.sql) (Spezies, Interaktionsarten) |
 | [`load/`](load/load.py) | [`load.py`](load/load.py) füllt die Tabellen aus den Rohdaten, daneben seine Unit-Tests [`test_load_unit.py`](load/test_load_unit.py) |
-| [`sql/api/`](sql/api/views.sql) | die Auswertung: [`views.sql`](sql/api/views.sql) (5 Views) und [`sl_api.sql`](sql/api/sl_api.sql) (`get_sl_partners`, `get_sl_partners_ranked`) |
+| [`sql/api/`](sql/api/views.sql) | die Auswertung: [`views.sql`](sql/api/views.sql) (5 Views) und [`sl_api.sql`](sql/api/sl_api.sql) (PL/SQL-Paket `sl_api` mit `get_sl_partners`, `get_sl_partners_ranked`) |
 | [`sql/queries/`](sql/queries/queries.sql) | [`queries.sql`](sql/queries/queries.sql): die Abfragen zum Ziel der Übung, mit Ergebnis unter jeder Abfrage |
 | [`sql/tests/`](sql/tests/test_load.sql) | [`test_constraints.sql`](sql/tests/test_constraints.sql) prüft das Schema, [`test_load.sql`](sql/tests/test_load.sql) die geladenen Daten, Views und Funktionen |
 | [`docs/`](docs/DOKUMENTATION.md) | alle Texte: [`DOKUMENTATION.md`](docs/DOKUMENTATION.md) (Quellen, Annahmen, Entscheidungen, Ergebnisse), [`ERD.md`](docs/ERD.md) + [`ERD.puml`](docs/ERD.puml) (Datenmodell), [`ARBEITSABLAUF.md`](docs/ARBEITSABLAUF.md), [`TODO.md`](docs/TODO.md), [`questions.md`](docs/questions.md), [`reports/`](docs/reports/) (Protokolle der Testläufe) |

@@ -9,11 +9,11 @@ zusätzliches Ausschalten nur die Tumorzellen tötet. Unsere Aufgabe war ein ERD
 vorgegebenen Daten (mindestens 3 Organismen inkl. Mensch) und die nötigen Abfragen.
 
 **Ergebnis:** Eine Oracle-Datenbank mit 6 Tabellen für beliebige Spezies, geladen mit Mensch, Ratte und *E. coli* K-12.
-Die Funktion `get_sl_partners` liefert für ein menschliches Gen (Symbol, Synonym oder ID) die SL-Partner mit einer
+Die Funktion `sl_api.get_sl_partners` (PL/SQL-Paket) liefert für ein menschliches Gen (Symbol, Synonym oder ID) die SL-Partner mit einer
 Wahrscheinlichkeit, die angibt, wie viele Spezies das Paar stützen:
 
 ```sql
-SELECT * FROM TABLE(get_sl_partners('BRCA1'));
+SELECT * FROM TABLE(sl_api.get_sl_partners('BRCA1'));
 ```
 
 | target_symbol | probability | support_species | n_publications | target_essential |
@@ -75,7 +75,7 @@ Ausführlich in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md) („Versionen und Annahme
 | Welche Interaktionsarten geladen werden, bestimmt allein `INTERACTION_TYPE` (Seed), für alle Spezies | eine neue Art braucht nur ein `INSERT`, kein Ändern von `load.py`; jede Spezies wird gleich behandelt | `load.py`, `interaction_collector` |
 | Alle Messungen einer Art laden, auch mit Score über `score_max` | so lässt sich „gemessen, nicht SL“ von „nie gemessen“ unterscheiden | `v_sl_pair` filtert erst bei der Auswertung |
 | Ratten-Gene ohne Entrez-ID über die OMA-ID führen | sonst gingen die Ratten-Orthologe von 230 menschlichen SL-Genen verloren | `load.py` |
-| Funktion als Pipelined Table Function | in SQL weiter filterbar (`WHERE target_essential = 'N'`), läuft ab Oracle 12c | [`sl_api.sql`](../sql/api/sl_api.sql) |
+| Abfragen als PL/SQL-Paket `sl_api` mit Pipelined Table Functions, Ergebnistypen im Paket | in SQL weiter filterbar (`WHERE target_essential = 'N'`); ein Objekt statt zwei Funktionen und vier Schema-Typen, die Namensauflösung steht nur einmal im Paketrumpf; läuft ab Oracle 12c | [`sl_api.sql`](../sql/api/sl_api.sql) |
 | SL-Datei-Version fest auf 5.0.263 | Version der Angabe; „Latest“ war am 09.12.2026 schon 5.0.264 | [`data/install.sh`](../data/install.sh) |
 | NCBI Orthologs als zweite Ortholog-Quelle für die Ratte, Herkunft in `ORTHOLOGY.source` | mit OMA allein ließen sich nur 603 der 2.216 menschlichen SL-Paare auf die Ratte abbilden, mit OMA + NCBI 2.119 | „Ratten-Orthologe: untersuchte Wege“ unten |
 | Ein Paar aus OMA und NCBI = zwei Zeilen, `v_orthology` fasst zusammen | die Herkunft bleibt pro Zeile sichtbar; die Views zählen ein Paar trotzdem nur einmal | [`views.sql`](../sql/api/views.sql) |
@@ -154,7 +154,7 @@ data/install.sh                                # Rohdaten
 cp .env.example .env && docker compose up -d   # Oracle 23ai Free in Docker
 sql/schema/ddl.sql -> sql/schema/seed.sql -> load/load.py -> sql/api/views.sql -> sql/api/sl_api.sql
                    -> sql/tests/test_load.sql (nur PASS)   (load.py --no-ncbi: Orthologe nur aus OMA)
-SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
+SELECT * FROM TABLE(sl_api.get_sl_partners('KRAS')) WHERE target_essential = 'N';
 ```
 
 Tests: `test_constraints.sql` (31 Prüfungen) und `test_load.sql` (56 Prüfungen) geben nur `PASS` aus.

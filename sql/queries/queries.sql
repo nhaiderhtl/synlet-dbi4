@@ -8,7 +8,7 @@
 --   2  Abbildbarkeit: welche menschlichen SL-Gene und -Paare haben Orthologe?
 --   3  Andere Spezies -> Mensch: neue SL-Hypothesen            <- das Ergebnis der Übung
 --   4  Im Tiermodell Ratte testbare Paare (beide Gene 1:1)
---   5  Mutiertes Gen -> SL-Partner (get_sl_partners)           <- das Ausgabeziel der Übung
+--   5  Mutiertes Gen -> SL-Partner (sl_api.get_sl_partners)    <- das Ausgabeziel der Übung
 --   6  Plausibilität: bekannte klinische Paare
 --
 -- Die Zahlen unter den Abfragen sind der Stand des Laufs vom 15.12.2026 (BioGRID 5.0.263 / 4.4.225, OMA All.May2026,
@@ -113,20 +113,20 @@ ORDER  BY p.n_publications DESC, p.n_interactions DESC, ga.symbol, gb.symbol;
 -- 5  Das Ausgabeziel: mutiertes menschliches Gen -> SL-Partner mit Wahrscheinlichkeit und Essentialität.
 --    Der Name darf Symbol, Synonym, Entrez- oder UniProt-ID sein, Groß-/Kleinschreibung egal.
 -- ---------------------------------------------------------------------------------------------------------------------
-SELECT * FROM TABLE(get_sl_partners('BRCA1'));
+SELECT * FROM TABLE(sl_api.get_sl_partners('BRCA1'));
 -- Ergebnis: 7 Partner, alle nur vom Menschen gestützt (probability 0,33): PARP1, SETX, TCEA2, TCEANC (nicht
 --   essentiell) und SSRP1, SUPT16H, TONSL (essentiell -> als Angriffsziel ungeeignet). PARP1 ist der bekannte
 --   klinische Partner von BRCA1 (PARP-Hemmer bei BRCA-mutiertem Brust- und Eierstockkrebs).
 
-SELECT * FROM TABLE(get_sl_partners('KRAS')) WHERE target_essential = 'N';
+SELECT * FROM TABLE(sl_api.get_sl_partners('KRAS')) WHERE target_essential = 'N';
 -- Ergebnis: 422 von 774 Partnern. KRAS ist das Köder-Gen der großen Screens und das Gen mit den meisten Partnern.
 
-SELECT * FROM TABLE(get_sl_partners('H13'));
+SELECT * FROM TABLE(sl_api.get_sl_partners('H13'));
 -- Ergebnis: 0 Zeilen. H13 wird über GENE_ALIAS zu HM13 aufgelöst, für HM13 gibt es aber keinen SL-Beleg.
 --   Ein unbekannter Name bricht mit ORA-20001 ab.
 
 -- Dieselben Partner nach Stärke der Belege beim Menschen sortiert (HTP vor LTP, dann bester Score):
-SELECT * FROM TABLE(get_sl_partners_ranked('BRCA1'));
+SELECT * FROM TABLE(sl_api.get_sl_partners_ranked('BRCA1'));
 -- Ergebnis: dieselben 7 Partner, PARP1 zuerst (HTP, Zelllinie HeLa).
 
 

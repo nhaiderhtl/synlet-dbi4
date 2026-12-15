@@ -9,7 +9,7 @@ beim Menschen **und** in den anderen Spezies SL ist, ist wahrscheinlicher richti
 vorkommt.
 
 ```sql
-SELECT * FROM TABLE(get_sl_partners('H13'));     -- Funktion aus sl_api.sql
+SELECT * FROM TABLE(sl_api.get_sl_partners('H13'));     -- Paket aus sl_api.sql
 
 -- gleichwertig direkt auf der View:
 SELECT target_symbol, probability, n_support_species, support_species, target_essential
@@ -45,7 +45,7 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 | [`test_constraints.sql`](../sql/tests/test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
 | [`load.py`](../load/load.py) | Python: liest die Rohdaten aus `data/install.sh` und füllt GENE, GENE_ALIAS, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
 | [`views.sql`](../sql/api/views.sql) | die 5 Views (siehe unten) |
-| [`sl_api.sql`](../sql/api/sl_api.sql) | Funktionen `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
+| [`sl_api.sql`](../sql/api/sl_api.sql) | PL/SQL-Paket `sl_api` mit `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
 | [`test_load.sql`](../sql/tests/test_load.sql) | optional: prüft geladene Daten, Views und beide Funktionen (`PASS`/`FAIL`) |
 | [`test_load_unit.py`](../load/test_load_unit.py) | Python-Unit-Tests für `load.py` (Parser, Abgleich, Lese-Funktionen), ohne Datenbank |
 | [`queries.sql`](../sql/queries/queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |

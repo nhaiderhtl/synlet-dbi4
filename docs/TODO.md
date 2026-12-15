@@ -9,8 +9,8 @@ Der vollständige Ablauf steht in [`ARBEITSABLAUF.md`](ARBEITSABLAUF.md). Die Nu
 - [x] DDL (`CREATE TABLE …` mit allen Constraints) für Oracle: `sql/schema/ddl.sql`, `seed.sql`, `test_constraints.sql`
 - [x] Lade-Skript: Rohdaten → Tabellen (nur Mensch, Ratte, *E. coli* K-12): `load/load.py`
 - [x] Views `v_gene_lookup`, `v_orthology`, `v_sl_pair`, `v_sl_support`, `v_sl_target`: `sql/api/views.sql`
-- [x] Funktion „mutiertes Gen → SL-Partner“: `get_sl_partners` in `sql/api/sl_api.sql`
-- [x] Variante nach Evidenzstärke: `get_sl_partners_ranked` (Throughput, dann Score; nur Evidenz beim Menschen)
+- [x] Funktion „mutiertes Gen → SL-Partner“: `sl_api.get_sl_partners` (PL/SQL-Paket) in `sql/api/sl_api.sql`
+- [x] Variante nach Evidenzstärke: `sl_api.get_sl_partners_ranked` (Throughput, dann Score; nur Evidenz beim Menschen)
 - [x] Abfrage testen: bekannte Paare (BRCA1/2–PARP1, SMARCA4–SMARCA2) werden gefunden (`test_load.sql`, `queries.sql` Nr. 6)
 - [x] Insight-Abfragen: `sql/queries/queries.sql`
 - [ ] Projekt-Dokumentation `DOKUMENTATION.md`: Verantwortlichkeiten vom Team bestätigen lassen

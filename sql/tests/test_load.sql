@@ -1,5 +1,5 @@
 -- =====================================================================================================================
--- SynLet: prüft den geladenen Datenstand, die Views und beide Funktionen aus sl_api.sql.
+-- SynLet: prüft den geladenen Datenstand, die Views und beide Funktionen des Pakets sl_api.
 -- Reihenfolge: nach load.py, api/views.sql und api/sl_api.sql.
 --
 -- Jede Prüfung gibt PASS oder FAIL aus (mit dem gemessenen Wert). Ändert nichts an den Daten.
@@ -217,57 +217,57 @@ BEGIN
 
     DBMS_OUTPUT.PUT_LINE('--- get_sl_partners');
     check_between('BRCA1 liefert PARP1',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners('BRCA1')) WHERE target_symbol = 'PARP1']', 1, 1);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners('BRCA1')) WHERE target_symbol = 'PARP1']', 1, 1);
     check_between('h13 wird zu HM13 aufgelöst (alle Zeilen query_symbol = HM13)',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners('h13')) WHERE query_symbol <> 'HM13']', 0, 0);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners('h13')) WHERE query_symbol <> 'HM13']', 0, 0);
     check_between('Entrez-ID 672 liefert dieselben Partner wie BRCA1',
-        q'[SELECT ABS((SELECT COUNT(*) FROM TABLE(get_sl_partners('672')))
-                    - (SELECT COUNT(*) FROM TABLE(get_sl_partners('BRCA1')))) FROM dual]', 0, 0);
+        q'[SELECT ABS((SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners('672')))
+                    - (SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners('BRCA1')))) FROM dual]', 0, 0);
     expect_error('unbekanntes Gen bricht mit ORA-20001 ab',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners('GIBTESNICHT'))]', -20001);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners('GIBTESNICHT'))]', -20001);
 
     DBMS_OUTPUT.PUT_LINE('--- get_sl_partners_ranked');
     check_between('BRCA1 -> PARP1 mit throughput HTP und Zelllinie HeLa',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('BRCA1'))
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('BRCA1'))
            WHERE target_symbol = 'PARP1' AND throughput = 'HTP' AND cell_lines = 'HeLa']', 1, 1);
     check_between('KRAS: erste Zeile ist HTP (staerkste Evidenz zuerst)',
-        q'[SELECT COUNT(*) FROM (SELECT throughput FROM TABLE(get_sl_partners_ranked('KRAS')) FETCH FIRST 1 ROWS ONLY)
+        q'[SELECT COUNT(*) FROM (SELECT throughput FROM TABLE(sl_api.get_sl_partners_ranked('KRAS')) FETCH FIRST 1 ROWS ONLY)
            WHERE throughput = 'HTP']', 1, 1);
     check_between('KRAS: rund 738 HTP-Partner',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('KRAS')) WHERE throughput = 'HTP']', 700, 780);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('KRAS')) WHERE throughput = 'HTP']', 700, 780);
     -- Sortierung: Rang = Throughput-Gruppe (HTP 1, LTP 2, unbekannt 3), darin best_score aufsteigend (NULL zuletzt).
     -- Der Rang darf von Zeile zu Zeile nie kleiner werden.
     check_between('KRAS: Sortierung nach throughput und best_score monoton',
         q'[SELECT COUNT(*) FROM (SELECT CASE WHEN LAG(k) OVER (ORDER BY rn) > k THEN 1 END AS verstoss FROM
            (SELECT ROWNUM AS rn, CASE throughput WHEN 'HTP' THEN 1 WHEN 'LTP' THEN 2 ELSE 3 END * 1000000
-                   + NVL(best_score, 999999) AS k FROM TABLE(get_sl_partners_ranked('KRAS')))) WHERE verstoss = 1]',
+                   + NVL(best_score, 999999) AS k FROM TABLE(sl_api.get_sl_partners_ranked('KRAS')))) WHERE verstoss = 1]',
         0, 0);
     check_between('CSK: Sortierung nach throughput und best_score monoton',
         q'[SELECT COUNT(*) FROM (SELECT CASE WHEN LAG(k) OVER (ORDER BY rn) > k THEN 1 END AS verstoss FROM
            (SELECT ROWNUM AS rn, CASE throughput WHEN 'HTP' THEN 1 WHEN 'LTP' THEN 2 ELSE 3 END * 1000000
-                   + NVL(best_score, 999999) AS k FROM TABLE(get_sl_partners_ranked('CSK')))) WHERE verstoss = 1]',
+                   + NVL(best_score, 999999) AS k FROM TABLE(sl_api.get_sl_partners_ranked('CSK')))) WHERE verstoss = 1]',
         0, 0);
     check_between('nur HTP, LTP oder NULL als throughput',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('KRAS'))
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('KRAS'))
            WHERE throughput NOT IN ('HTP', 'LTP')]', 0, 0);
     check_between('Zaehlspalten stimmig: n_htp + n_ltp <= n_interactions, kein Partner ohne Messung',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('KRAS'))
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('KRAS'))
            WHERE n_htp + n_ltp > n_interactions OR n_interactions < 1]', 0, 0);
     check_between('kein Gen ist sein eigener Partner',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('KRAS')) WHERE query_gene_id = target_gene_id]', 0, 0);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('KRAS')) WHERE query_gene_id = target_gene_id]', 0, 0);
     -- Menschliche Evidenz ist eine Teilmenge aller (auch über Orthologie) gestützten Paare
     check_between('jeder Partner kommt auch in get_sl_partners vor',
-        q'[SELECT COUNT(*) FROM (SELECT target_gene_id FROM TABLE(get_sl_partners_ranked('KRAS'))
-           MINUS SELECT target_gene_id FROM TABLE(get_sl_partners('KRAS')))]', 0, 0);
+        q'[SELECT COUNT(*) FROM (SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners_ranked('KRAS'))
+           MINUS SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners('KRAS')))]', 0, 0);
     check_between('h13 wird zu HM13 aufgeloest (alle Zeilen query_symbol = HM13)',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('h13')) WHERE query_symbol <> 'HM13']', 0, 0);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('h13')) WHERE query_symbol <> 'HM13']', 0, 0);
     check_between('Entrez-ID 672 liefert dieselben Partner wie BRCA1',
-        q'[SELECT COUNT(*) FROM ((SELECT target_gene_id FROM TABLE(get_sl_partners_ranked('672'))
-           MINUS SELECT target_gene_id FROM TABLE(get_sl_partners_ranked('BRCA1')))
-           UNION ALL (SELECT target_gene_id FROM TABLE(get_sl_partners_ranked('BRCA1'))
-           MINUS SELECT target_gene_id FROM TABLE(get_sl_partners_ranked('672'))))]', 0, 0);
+        q'[SELECT COUNT(*) FROM ((SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners_ranked('672'))
+           MINUS SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners_ranked('BRCA1')))
+           UNION ALL (SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners_ranked('BRCA1'))
+           MINUS SELECT target_gene_id FROM TABLE(sl_api.get_sl_partners_ranked('672'))))]', 0, 0);
     expect_error('unbekanntes Gen bricht mit ORA-20001 ab',
-        q'[SELECT COUNT(*) FROM TABLE(get_sl_partners_ranked('GIBTESNICHT'))]', -20001);
+        q'[SELECT COUNT(*) FROM TABLE(sl_api.get_sl_partners_ranked('GIBTESNICHT'))]', -20001);
 
     DBMS_OUTPUT.PUT_LINE('---');
     DBMS_OUTPUT.PUT_LINE(CASE WHEN v_fails = 0 THEN 'ALLE ' || v_tests || ' PRÜFUNGEN PASS'
