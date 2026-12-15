@@ -13,12 +13,19 @@ shopt -s nullglob
 
 cd "$(dirname "$0")"
 
+# The BioGRID versions come from install.sh, so both scripts always mean the same files. Without this, the
+# patterns would also match an older release left over next to them (e.g. BIOGRID-SYSTEM-LATEST.tab3/).
+SYSTEM_VERSION="$(sed -n 's/^SYSTEM_VERSION="\([^"]*\)".*/\1/p' install.sh)"
+ORGANISM_VERSION="$(sed -n 's/^ORGANISM_VERSION="\([^"]*\)".*/\1/p' install.sh)"
+[[ -n "$SYSTEM_VERSION" && -n "$ORGANISM_VERSION" ]] ||
+    { echo "Error: could not read SYSTEM_VERSION / ORGANISM_VERSION from install.sh." >&2; exit 1; }
+
 # Must match what install.sh writes.
 FILES=(
-    BIOGRID-SYSTEM-*.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-*.tab3.txt.csv
-    BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Rattus_norvegicus-*.mitab.txt.csv
-    BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Escherichia_coli_K12*.mitab.txt.csv
-    BIOGRID-ORGANISM-*.mitab/BIOGRID-ORGANISM-Homo_sapiens-*.mitab.txt.csv
+    BIOGRID-SYSTEM-$SYSTEM_VERSION.tab3/BIOGRID-SYSTEM-Synthetic_Lethality-$SYSTEM_VERSION.tab3.txt.csv
+    BIOGRID-ORGANISM-$ORGANISM_VERSION.mitab/BIOGRID-ORGANISM-Rattus_norvegicus-$ORGANISM_VERSION.mitab.txt.csv
+    BIOGRID-ORGANISM-$ORGANISM_VERSION.mitab/BIOGRID-ORGANISM-Escherichia_coli_K12*.mitab.txt.csv
+    BIOGRID-ORGANISM-$ORGANISM_VERSION.mitab/BIOGRID-ORGANISM-Homo_sapiens-$ORGANISM_VERSION.mitab.txt.csv
     OMA-Orthology/OMA-Pairs-*.csv
     OMA-Orthology/*.part
     OMA-Orthology/OMA-VERSION.txt
@@ -28,7 +35,8 @@ FILES=(
     Essentiality/G-HumanEssential.tsv
     ID-Mapping/UniProt-ECOLI-MG1655.tsv
 )
-DIRS=(BIOGRID-SYSTEM-*.tab3 BIOGRID-ORGANISM-*.mitab OMA-Orthology NCBI-Orthology Essentiality ID-Mapping)
+DIRS=(BIOGRID-SYSTEM-$SYSTEM_VERSION.tab3 BIOGRID-ORGANISM-$ORGANISM_VERSION.mitab
+      OMA-Orthology NCBI-Orthology Essentiality ID-Mapping)
 
 # keep only paths that exist (non-glob entries like the .tsv stay in the list even when missing)
 existing=()
