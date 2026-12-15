@@ -49,7 +49,7 @@ Verbindungsdaten (`ORACLE_DSN`, `APP_USER`, `APP_USER_PASSWORD`) kommen aus ders
 ```bash
 .venv/bin/python datenmodell/load.py   # Rohdaten -> Tabellen (~15 s, wiederholbar; --no-ncbi = Orthologe nur aus OMA)
 sql views.sql                          # die 5 Views
-sql sl_api.sql                         # Funktion get_sl_partners
+sql sl_api.sql                         # Funktionen get_sl_partners und get_sl_partners_ranked
 sql test_load.sql                      # optional: prüft Daten, Views und Funktion, muss nur PASS ausgeben
 ```
 
@@ -64,7 +64,8 @@ Unit-Tests für `load.py` (ohne Datenbank und ohne Rohdaten, < 1 s):
 - Orthologe kommen aus OMA und für die Ratte zusätzlich aus NCBI; die Herkunft steht in `ORTHOLOGY.source`.
 
 ```sql
-SELECT * FROM TABLE(get_sl_partners('BRCA1'));   -- Patientin mit mutiertem BRCA1: SL-Partner
+SELECT * FROM TABLE(get_sl_partners('BRCA1'));          -- Patientin mit mutiertem BRCA1: SL-Partner
+SELECT * FROM TABLE(get_sl_partners_ranked('BRCA1'));   -- dieselben nach Evidenz beim Menschen sortiert
 ```
 
 Weitere Auswertungen: [`datenmodell/queries.sql`](datenmodell/queries.sql). Annahmen, Entscheidungen und Ergebnisse:

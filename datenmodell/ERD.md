@@ -45,8 +45,8 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 | [`test_constraints.sql`](test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
 | [`load.py`](load.py) | Python: liest die Rohdaten aus `install.sh` und füllt GENE, GENE_ALIAS, PUBLICATION, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
 | [`views.sql`](views.sql) | die 5 Views (siehe unten) |
-| [`sl_api.sql`](sl_api.sql) | Funktion `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle |
-| [`test_load.sql`](test_load.sql) | optional: prüft geladene Daten, Views und Funktion (`PASS`/`FAIL`) |
+| [`sl_api.sql`](sl_api.sql) | Funktionen `get_sl_partners(name)`: mutiertes Gen → SL-Partner als Tabelle, und `get_sl_partners_ranked(name)`: dieselbe Frage, sortiert nach Throughput und Score der menschlichen Messungen |
+| [`test_load.sql`](test_load.sql) | optional: prüft geladene Daten, Views und beide Funktionen (`PASS`/`FAIL`) |
 | [`test_load_unit.py`](test_load_unit.py) | Python-Unit-Tests für `load.py` (Parser, Abgleich, Lese-Funktionen), ohne Datenbank |
 | [`queries.sql`](queries.sql) | Insight-Abfragen mit Ergebnis-Kommentaren |
 
