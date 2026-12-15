@@ -144,10 +144,3 @@ JOIN   species s ON s.species_id = d.support_species_id
 JOIN   gene gq   ON gq.gene_id = d.query_gene_id
 JOIN   gene gt   ON gt.gene_id = d.target_gene_id
 GROUP  BY d.query_gene_id, gq.symbol, d.target_gene_id, gt.symbol, gt.is_essential;
-
-
-COMMENT ON TABLE v_gene_lookup IS 'Gen unter jedem Namen (Symbol, Aliase); Suche über name_upper und ncbi_taxon_id';
-COMMENT ON TABLE v_orthology   IS 'Orthologe in beiden Richtungen, ein Paar einmal (sources = Quellen), n_orthologs = Anzahl verschiedener Orthologe in der Zielspezies';
-COMMENT ON TABLE v_sl_pair     IS 'SL-Paare pro Spezies (counts_as_sl = Y, Score bis score_max)';
-COMMENT ON TABLE v_sl_support  IS 'Stützende Spezies pro menschlichem Paar, mit Anzahl Abbildungen';
-COMMENT ON TABLE v_sl_target   IS 'Mutiertes Gen -> SL-Partner mit probability = stützende Spezies / alle Spezies';

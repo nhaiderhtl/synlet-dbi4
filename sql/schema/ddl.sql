@@ -143,35 +143,3 @@ CREATE INDEX ix_interaction_gene_b      ON interaction (gene_b_id, species_id);
 CREATE INDEX ix_interaction_type        ON interaction (type_id);
 CREATE INDEX ix_orthology_gene_1        ON orthology (gene_id_1, species_id_1);
 CREATE INDEX ix_orthology_gene_2        ON orthology (gene_id_2, species_id_2);
-
-
--- ---------------------------------------------------------------------------------------------------------------------
--- 6. Kommentare
--- ---------------------------------------------------------------------------------------------------------------------
-
-COMMENT ON TABLE  species                     IS 'Eine Spezies (NCBI-Taxonomie). Neue Spezies brauchen nur ein INSERT.';
-COMMENT ON COLUMN species.ncbi_taxon_id       IS 'NCBI-Taxonomie-ID, z.B. 9606 Mensch, 10116 Ratte, 83333 E. coli K-12';
-COMMENT ON COLUMN species.common_name         IS 'Deutscher Name, z.B. Mensch, Ratte';
-
-COMMENT ON TABLE  gene                        IS 'Ein Gen einer Spezies, geführt über die interne gene_id';
-COMMENT ON COLUMN gene.symbol                 IS 'Offizielles Symbol, z.B. TYMS, thyA';
-COMMENT ON COLUMN gene.is_essential           IS 'Allein lebenswichtig? Y, N oder NULL (unbekannt)';
-
-COMMENT ON TABLE  gene_alias                  IS 'Andere Namen und externe IDs eines Gens (für Abgleich und Suche)';
-COMMENT ON COLUMN gene_alias.alias_type       IS 'ENTREZ, UNIPROT, OMA oder SYNONYM';
-COMMENT ON COLUMN gene_alias.value            IS 'Der Alias selbst, z.B. 7298, P0A884, H13';
-
-COMMENT ON TABLE  interaction_type            IS 'Eine Interaktionsart (PSI-MI)';
-COMMENT ON COLUMN interaction_type.psi_mi_code IS 'PSI-MI-Code, z.B. MI:2370 (SL), MI:2373 (negativ genetisch)';
-COMMENT ON COLUMN interaction_type.counts_as_sl IS 'Zählt diese Art als synthetisch letal? Y oder N';
-COMMENT ON COLUMN interaction_type.score_max  IS 'Eine Messung zählt nur bis zu diesem Score (NULL = ohne Grenze)';
-
-COMMENT ON TABLE  interaction                 IS 'Eine Messung zwischen zwei Genen derselben Spezies (Paar ungerichtet, gene_a_id < gene_b_id)';
-COMMENT ON COLUMN interaction.pubmed_id       IS 'PubMed-ID der Studie; zählt die Studien hinter einem Paar';
-COMMENT ON COLUMN interaction.source_record_id IS 'BioGRID Interaction ID';
-COMMENT ON COLUMN interaction.throughput      IS 'HTP (High Throughput) oder LTP (Low Throughput)';
-COMMENT ON COLUMN interaction.score           IS 'Score laut Quelle; zählt nur bis interaction_type.score_max';
-COMMENT ON COLUMN interaction.cell_line       IS 'Zelllinie der Messung, z.B. HeLa, T47D oder NULL';
-
-COMMENT ON TABLE  orthology                   IS 'Ein Ortholog-Paar laut einer Quelle, zwischen zwei verschiedenen Spezies (species_id_1 < species_id_2)';
-COMMENT ON COLUMN orthology.source            IS 'Quelle der Zuordnung: OMA oder NCBI (NCBI Orthologs)';

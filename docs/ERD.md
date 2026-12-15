@@ -40,7 +40,7 @@ Die Skripte in diesem Ordner setzen das Schema in Oracle (≥ 12c) auf, in diese
 
 | Skript | Macht |
 |---|---|
-| [`ddl.sql`](../sql/schema/ddl.sql) | löscht die 6 Tabellen (falls vorhanden) und legt sie mit allen Constraints, Indizes und Kommentaren neu an |
+| [`ddl.sql`](../sql/schema/ddl.sql) | löscht die 6 Tabellen (falls vorhanden) und legt sie mit allen Constraints und Indizes neu an |
 | [`seed.sql`](../sql/schema/seed.sql) | Referenzdaten: Mensch, Ratte, *E. coli* K-12; MI:2370 (SL), MI:2369 (synthetic growth defect) und MI:2373 (negativ genetisch, `score_max = −20`) |
 | [`test_constraints.sql`](../sql/tests/test_constraints.sql) | optional: versucht ungültige Zeilen einzufügen, gibt `PASS`/`FAIL` aus, macht am Ende `ROLLBACK` |
 | [`load.py`](../load/load.py) | Python: liest die Rohdaten aus `data/install.sh` und füllt GENE, GENE_ALIAS, INTERACTION, ORTHOLOGY (eine Transaktion, wiederholbar, Bericht über übersprungene Zeilen) |
