@@ -91,7 +91,7 @@ Untersucht haben wir:
 | Weg | Ergebnis | Entscheidung |
 |---|---|---|
 | A: OMA-Isoformen über die OMA-API reparieren | rettet CSK, FBXW7 & Co., aber nicht KRAS; ~1.550 API-Aufrufe | nicht umgesetzt (Ausweichlösung, falls nur OMA erlaubt ist) |
-| **B: NCBI Orthologs** (Entrez ↔ Entrez) | 573 → 2.075 abbildbare Paare, auch KRAS und CSK; bei 12.785 Genen gleich wie OMA, 78 Widersprüche | **umgesetzt**, zusammen mit OMA (2.118 Paare) |
+| **B: NCBI Orthologs** (Entrez ↔ Entrez) | 573 → 2.075 abbildbare Paare, auch KRAS und CSK; von den 13.800 Genen, die beide Quellen kennen, nennt NCBI bei 13.717 dasselbe Ratten-Gen wie OMA und bei 83 ein anderes | **umgesetzt**, zusammen mit OMA (2.119 Paare) |
 | **C: NCBI `gene_info` der Ratte** | lesbare Symbole für alle Ratten-Gene mit Entrez-ID | **umgesetzt** |
 | D: HCOP (HGNC) | Download-Pfad antwortet nicht mehr | verworfen |
 | E: UniProt-ID-Zuordnung der OMA-IDs | nur 1 von 6 Test-IDs zugeordnet | verworfen |
